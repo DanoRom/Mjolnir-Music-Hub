@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Mjölnir</string>
+    <string name="eq_title">Equalizer</string>
+    <string name="eq_bass_boost">Bass Boost</string>
+    <string name="eq_preset">Preset</string>
+    <string name="eq_enabled">DSP Enabled</string>
+</resources>
