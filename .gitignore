@@ -1,15 +1,19 @@
-# Android / Gradle
-*.iml
+# Gradle / Kotlin
 .gradle/
-local.properties
-.idea/
 build/
+**/build/
+local.properties
+*.iml
+.kotlin/
+
+# IDE
+.idea/
 captures/
 .externalNativeBuild/
 .cxx/
 
 # Room exported schemas are checked in; keep them.
-!app/schemas/
+!composeApp/schemas/
 
 # Keystore / secrets
 *.jks

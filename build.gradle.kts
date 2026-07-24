@@ -1,8 +1,13 @@
-// Top-level build file for the Mjölnir Music Player.
+// Root build file for the Mjölnir Music Player (Kotlin Multiplatform).
+// Targets Android (mobile) and the JVM desktop (Windows / macOS / Linux) from a
+// single shared codebase built on Compose Multiplatform.
 plugins {
-    id("com.android.application") version "8.5.2" apply false
-    id("org.jetbrains.kotlin.android") version "2.0.20" apply false
-    id("org.jetbrains.kotlin.plugin.compose") version "2.0.20" apply false
-    id("com.google.devtools.ksp") version "2.0.20-1.0.25" apply false
-    id("com.google.dagger.hilt.android") version "2.52" apply false
+    alias(libs.plugins.androidApplication) apply false
+    alias(libs.plugins.androidLibrary) apply false
+    alias(libs.plugins.kotlinMultiplatform) apply false
+    alias(libs.plugins.composeMultiplatform) apply false
+    alias(libs.plugins.composeCompiler) apply false
+    alias(libs.plugins.kotlinSerialization) apply false
+    alias(libs.plugins.ksp) apply false
+    alias(libs.plugins.room) apply false
 }
