@@ -163,8 +163,11 @@ Requires JDK 17.
 ./gradlew :composeApp:packageMsi
 ```
 
-> **Note:** this repository is the cross-platform scaffold — the shared UI,
-> library schema, metadata pipeline, and both audio engines are implemented;
-> full browse/queue navigation and playback wiring build on this foundation.
+> **Note:** on **Android**, playback is real: pick a local audio file with
+> **Choose Song** and the native Equalizer/BassBoost is bound to that same
+> ExoPlayer session, so the faders and presets are audible on whatever's
+> playing. **Desktop** still only shows the standalone EQ demo — the biquad
+> DSP exists but isn't yet wired to an actual audio output pipeline. Full
+> library browsing/queueing is not built on either platform yet.
 > Multiplatform library versions (Room KMP, Compose Multiplatform) are on the
 > current alpha/stable train and may need alignment for your toolchain.
