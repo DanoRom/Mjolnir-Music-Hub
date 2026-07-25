@@ -1,0 +1,38 @@
+name: Build Android APK
+
+# Builds a debug APK entirely on GitHub's servers, so the app can be
+# installed on a phone without a local computer/toolchain. Runs on every
+# push to this branch, and can also be triggered by hand from the Actions
+# tab (useful from mobile: no git access needed, just tap "Run workflow").
+on:
+  push:
+    branches:
+      - claude/audiophile-music-player-f11hdj
+  workflow_dispatch: {}
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Make gradlew executable
+        run: chmod +x gradlew
+
+      - name: Build debug APK
+        run: ./gradlew :composeApp:assembleDebug --no-daemon
+
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: mjolnir-debug-apk
+          path: composeApp/build/outputs/apk/debug/*.apk
