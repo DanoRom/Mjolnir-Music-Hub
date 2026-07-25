@@ -8,7 +8,7 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import com.mjolnir.musicplayer.ui.theme.MjolnirPalette
 
 /**
- * The Mjölnir (Thor's Hammer) brand mark, drawn in code so it renders
+ * The Mjolnir (Thor's Hammer) brand mark, drawn in code so it renders
  * identically on Android and desktop without any platform resource plumbing.
  *
  * Coordinates are authored in a 108×108 space and scaled to the given size,

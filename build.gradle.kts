@@ -1,4 +1,4 @@
-// Root build file for the Mjölnir Music Player (Kotlin Multiplatform).
+// Root build file for the Mjolnir Music Player (Kotlin Multiplatform).
 // Targets Android (mobile) and the JVM desktop (Windows / macOS / Linux) from a
 // single shared codebase built on Compose Multiplatform.
 plugins {

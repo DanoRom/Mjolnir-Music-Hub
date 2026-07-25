@@ -1,4 +1,4 @@
-# Mjölnir — Audiophile Music Player
+# Mjolnir — Audiophile Music Player
 
 > A high-performance, audiophile-grade music player inspired by Poweramp — for
 > **Android and Windows (desktop) from one shared codebase**. Built for
@@ -11,7 +11,7 @@
 
 ## Cross-platform architecture
 
-Mjölnir is a **Kotlin Multiplatform + Compose Multiplatform** project. The UI,
+Mjolnir is a **Kotlin Multiplatform + Compose Multiplatform** project. The UI,
 library schema, presets, and domain logic are written once in `commonMain` and
 compiled for both targets. Only the pieces that genuinely differ per OS sit
 behind `expect`/`actual` boundaries.
@@ -40,7 +40,7 @@ only difference is which `AudioEqualizer` gets injected.
 | Active states / highlights | Ferrari Red | `#FF2800` |
 | Secondary accents / borders | Burgundy Red | `#7B1E2B` |
 
-The **Mjölnir (Thor's Hammer)** mark is drawn in Compose code (`ui/components/
+The **Mjolnir (Thor's Hammer)** mark is drawn in Compose code (`ui/components/
 MjolnirMark.kt`) so it renders identically on every platform, and appears as the
 Android adaptive launcher icon.
 
@@ -55,7 +55,7 @@ composeApp/
     ├── commonMain/kotlin/com/mjolnir/musicplayer/
     │   ├── ui/                       # === SHARED UI ===
     │   │   ├── App.kt                #   root composable (both platforms)
-    │   │   ├── theme/                #   Mjölnir palette · theme · type
+    │   │   ├── theme/                #   Mjolnir palette · theme · type
     │   │   ├── components/MjolnirMark.kt
     │   │   └── equalizer/            #   EqualizerScreen · VerticalFader · VM
     │   ├── audio/                    # === AUDIO ENGINE ===
@@ -138,7 +138,7 @@ erDiagram
 - **`AudioEqualizer`** — the shared contract the UI drives, always in dB.
 - **Android** implements it over the native `Equalizer` + `BassBoost` effects,
   bound to the ExoPlayer session so processing runs in the system audio server.
-- **Windows/desktop** has no OS graphic EQ, so Mjölnir does the DSP itself:
+- **Windows/desktop** has no OS graphic EQ, so Mjolnir does the DSP itself:
   `BiquadEqualizer` is a genuine cascade of 10 peaking biquad filters (RBJ
   cookbook coefficients) plus a dedicated low-shelf bass-boost stage, per
   channel — `processFrame(l, r)` is the audio-thread hot path.

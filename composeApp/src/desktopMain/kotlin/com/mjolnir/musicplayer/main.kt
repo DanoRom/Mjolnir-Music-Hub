@@ -16,7 +16,7 @@ import com.mjolnir.musicplayer.ui.App
 fun main() = application {
     Window(
         onCloseRequest = ::exitApplication,
-        title = "Mjölnir",
+        title = "Mjolnir",
         state = rememberWindowState(size = DpSize(460.dp, 860.dp)),
     ) {
         App()

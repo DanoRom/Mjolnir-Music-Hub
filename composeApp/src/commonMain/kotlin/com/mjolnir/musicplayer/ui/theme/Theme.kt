@@ -5,7 +5,7 @@ import androidx.compose.material3.darkColorScheme
 import androidx.compose.runtime.Composable
 
 /**
- * Mjölnir is a dark-first, audiophile theme identical on every platform — the
+ * Mjolnir is a dark-first, audiophile theme identical on every platform — the
  * brand is jet black regardless of the host OS light/dark setting.
  */
 private val MjolnirColorScheme = darkColorScheme(

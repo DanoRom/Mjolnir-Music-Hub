@@ -37,7 +37,7 @@ import com.mjolnir.musicplayer.ui.components.MjolnirMark
 import com.mjolnir.musicplayer.ui.theme.MjolnirPalette
 
 /**
- * The Mjölnir Equalizer surface — one composable, rendered on Android and
+ * The Mjolnir Equalizer surface — one composable, rendered on Android and
  * Windows/desktop alike. Everything is painted from the audiophile palette:
  * jet-black canvas, midnight-blue panels, Ferrari-red highlights, burgundy
  * borders.

@@ -101,7 +101,7 @@ compose.desktop {
             targetFormats(TargetFormat.Msi, TargetFormat.Exe, TargetFormat.Dmg, TargetFormat.Deb)
             packageName = "Mjolnir"
             packageVersion = "1.0.0"
-            description = "Mjölnir — Audiophile Music Player"
+            description = "Mjolnir — Audiophile Music Player"
             windows {
                 menuGroup = "Mjolnir"
                 // A stable UUID keeps Windows upgrades in place across versions.

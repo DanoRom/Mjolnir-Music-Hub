@@ -19,7 +19,7 @@ import com.mjolnir.musicplayer.data.db.entity.TrackEntity
 import com.mjolnir.musicplayer.data.db.entity.TrackFts
 
 /**
- * Room database for the Mjölnir library index — one schema, compiled for both
+ * Room database for the Mjolnir library index — one schema, compiled for both
  * Android and the JVM desktop.
  *
  * The FTS mirror, narrow paged projections and heavy indexing are what let the

@@ -3,7 +3,7 @@ package com.mjolnir.musicplayer.ui.theme
 import androidx.compose.ui.graphics.Color
 
 /**
- * Mjölnir audiophile palette — shared across Android and desktop.
+ * Mjolnir audiophile palette — shared across Android and desktop.
  *
  *  - Jet Black      → app backgrounds
  *  - Midnight Blue  → primary surfaces / panels

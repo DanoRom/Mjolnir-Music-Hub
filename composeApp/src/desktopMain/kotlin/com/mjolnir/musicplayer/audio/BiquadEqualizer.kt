@@ -3,7 +3,7 @@ package com.mjolnir.musicplayer.audio
 /**
  * Desktop [AudioEqualizer] implemented as a real software biquad filter bank.
  *
- * There is no OS graphic-EQ effect on the JVM, so Mjölnir does the DSP itself: a
+ * There is no OS graphic-EQ effect on the JVM, so Mjolnir does the DSP itself: a
  * cascade of 10 peaking biquads (one per reference band) plus a dedicated
  * low-shelf for bass boost, per channel. [processFrame] is the hot path the
  * desktop audio pipeline calls for every stereo sample it plays.

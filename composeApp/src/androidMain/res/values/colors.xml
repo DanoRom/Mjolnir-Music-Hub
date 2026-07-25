@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- Mjölnir palette: Jet Black · Midnight Blue · Ferrari Red · Burgundy Red -->
+    <!-- Mjolnir palette: Jet Black · Midnight Blue · Ferrari Red · Burgundy Red -->
     <color name="jet_black">#FF0A0A0B</color>
     <color name="midnight_blue">#FF0F1A2E</color>
     <color name="ferrari_red">#FFFF2800</color>
