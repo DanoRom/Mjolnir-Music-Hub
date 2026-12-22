@@ -108,6 +108,9 @@ class PlaybackTest {
             compose.onAllNodes(hasSetTextAction()).onLast().performTextInput("Thunder mix")
             compose.onNodeWithText("Create").performClick()
             waitFor("the new playlist") { runBlocking { app.graph.library.dao.playlists().any { it.name == "Thunder mix" && it.trackCount == 1 } } }
+            waitFor("the keyboard to close") {
+                !app.getSystemService(android.view.inputmethod.InputMethodManager::class.java).isAcceptingText
+            }
             waitFor("a counted play") { runBlocking { app.graph.library.dao.playedCount() } > 0 }
 
             compose.onNodeWithText("Home").performClick()
@@ -147,6 +150,9 @@ class PlaybackTest {
             compose.onAllNodes(hasContentDescription("Next")).onLast().performClick()
             waitFor("next track") { player.state.value.index != before && player.state.value.isPlaying }
 
+            // Stay on one song, so that only shuffling can change anything.
+            instrumentation.runOnMainSync { player.setRepeat(RepeatMode.ONE) }
+            waitFor("repeating one") { player.state.value.repeat == RepeatMode.ONE }
             val current = player.state.value.current?.trackId
             instrumentation.runOnMainSync { player.toggleShuffle() }
             waitFor("shuffle without a break") { player.state.value.index == 0 && player.state.value.current?.trackId == current && player.state.value.isPlaying }

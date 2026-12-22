@@ -26,12 +26,14 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -61,6 +63,12 @@ fun App(graph: AppGraph, access: LibraryAccess, modifier: Modifier = Modifier) {
     MjolnirTheme {
         BoxWithConstraints(Modifier.fillMaxSize().background(MjolnirPalette.JetBlack)) {
             val state by graph.player.state.collectAsState()
+            val navigator = graph.navigator
+            val focus = LocalFocusManager.current
+            // Puts the keyboard away when the user moves on.
+            LaunchedEffect(navigator.sheet, navigator.tab, navigator.page, navigator.playerOpen) {
+                if (navigator.sheet !is Sheet.EnterName) focus.clearFocus(force = true)
+            }
             if (maxWidth >= 860.dp) {
                 Row(Modifier.fillMaxSize().then(modifier)) {
                     SideBar(graph)
