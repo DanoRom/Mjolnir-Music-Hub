@@ -55,7 +55,7 @@ class DesktopPlayerTest {
         for ((name, seconds) in mapOf("hammer.mp3" to 4.0, "thunder.flac" to 4.0, "rain.ogg" to 4.0, "untagged.wav" to 1.0)) {
             val (length, flat) = decode(name, BiquadEqualizer())
             assertEquals(seconds, length, 0.15, name)
-            assertEquals(-21.0, flat, 1.0, "$name level") // ffmpeg's sine is 1/8 amplitude
+            assertEquals(-24.1, flat, 0.8, "$name level") // as measured by ffmpeg's volumedetect
             val cut = decode(name, BiquadEqualizer().apply { setBandGainDb(5, -12f) }).second
             assertEquals(-12.0, cut - flat, 0.6, "$name EQ effect at 1 kHz")
         }

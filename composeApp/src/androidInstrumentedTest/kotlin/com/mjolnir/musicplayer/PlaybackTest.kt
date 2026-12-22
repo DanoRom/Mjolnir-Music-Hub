@@ -50,9 +50,11 @@ class PlaybackTest {
         compose.waitForIdle()
         Thread.sleep(600)
         val dir = app.getExternalFilesDir("screenshots")!!
-        File(dir, "$name.png").outputStream().use {
-            instrumentation.uiAutomation.takeScreenshot().compress(Bitmap.CompressFormat.PNG, 100, it)
-        }
+        val full = instrumentation.uiAutomation.takeScreenshot()
+        File(dir, "$name.png").outputStream().use { full.compress(Bitmap.CompressFormat.PNG, 100, it) }
+        // A small copy that the build prints to its log.
+        val small = Bitmap.createScaledBitmap(full.copy(Bitmap.Config.ARGB_8888, false), 432, 432 * full.height / full.width, true)
+        File(dir, "$name.jpg").outputStream().use { small.compress(Bitmap.CompressFormat.JPEG, 70, it) }
     }
 
     private fun waitFor(what: String, test: () -> Boolean) {

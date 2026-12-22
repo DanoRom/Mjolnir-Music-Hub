@@ -7,4 +7,6 @@ adb logcat -c
 adb shell am instrument -w com.mjolnir.musicplayer.test/androidx.test.runner.AndroidJUnitRunner | tee test.log
 adb logcat -d > logcat.txt
 adb pull /sdcard/Android/data/com.mjolnir.musicplayer/files/screenshots screenshots
+set +x
+for f in screenshots/*.jpg; do echo "SHOT $(basename "$f") $(base64 -w0 "$f")"; done
 grep -q "^OK (" test.log
