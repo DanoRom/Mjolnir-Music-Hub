@@ -118,7 +118,7 @@ private fun ProgressLine(player: PlayerEngine, durationMs: Long) {
 
 /** The full player. As a side panel on wide windows it has no close button. */
 @Composable
-fun NowPlayingScreen(graph: AppGraph, modifier: Modifier = Modifier, panel: Boolean = false) {
+fun NowPlayingScreen(graph: AppGraph, modifier: Modifier = Modifier, panel: Boolean = false, insets: Modifier = Modifier) {
     val state by graph.player.state.collectAsState()
     val track = state.current ?: return
     var showQueue by remember { mutableStateOf(false) }
@@ -127,6 +127,8 @@ fun NowPlayingScreen(graph: AppGraph, modifier: Modifier = Modifier, panel: Bool
     Column(
         modifier.fillMaxSize().background(MjolnirPalette.JetBlack)
             .background(Brush.verticalGradient(0f to color, 0.75f to Color.Transparent))
+            // Inside the background, so the colour reaches behind the status bar.
+            .then(insets)
             .padding(bottom = 16.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {

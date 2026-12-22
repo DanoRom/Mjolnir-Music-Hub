@@ -59,16 +59,16 @@ import com.mjolnir.musicplayer.ui.theme.MjolnirTheme
 @Composable
 fun App(graph: AppGraph, access: LibraryAccess, modifier: Modifier = Modifier) {
     MjolnirTheme {
-        BoxWithConstraints(Modifier.fillMaxSize().background(MjolnirPalette.JetBlack).then(modifier)) {
+        BoxWithConstraints(Modifier.fillMaxSize().background(MjolnirPalette.JetBlack)) {
             val state by graph.player.state.collectAsState()
             if (maxWidth >= 860.dp) {
-                Row(Modifier.fillMaxSize()) {
+                Row(Modifier.fillMaxSize().then(modifier)) {
                     SideBar(graph)
                     Box(Modifier.weight(1f)) { Content(graph, access, wide = true) }
                     if (state.current != null) NowPlayingScreen(graph, Modifier.width(360.dp), panel = true)
                 }
             } else {
-                Column(Modifier.fillMaxSize()) {
+                Column(Modifier.fillMaxSize().then(modifier)) {
                     Box(Modifier.weight(1f)) { Content(graph, access, wide = false) }
                     MiniPlayer(graph)
                     TabBar(graph)
@@ -76,9 +76,9 @@ fun App(graph: AppGraph, access: LibraryAccess, modifier: Modifier = Modifier) {
                 AnimatedVisibility(
                     graph.navigator.playerOpen && state.current != null,
                     enter = slideInVertically { it }, exit = slideOutVertically { it },
-                ) { NowPlayingScreen(graph) }
+                ) { NowPlayingScreen(graph, insets = modifier) }
             }
-            SheetHost(graph)
+            Box(modifier) { SheetHost(graph) }
         }
     }
 }

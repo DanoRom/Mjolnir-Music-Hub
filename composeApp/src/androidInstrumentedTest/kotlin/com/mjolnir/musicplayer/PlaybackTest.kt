@@ -134,9 +134,15 @@ class PlaybackTest {
 
             instrumentation.runOnMainSync { app.graph.navigator.playerOpen = true }
             waitForText("Now playing")
+            instrumentation.runOnMainSync { player.pause() } // or the next song comes on meanwhile
+            waitFor("pause") { !player.state.value.isPlaying }
+            val loved = player.state.value.current?.trackId
             compose.onNodeWithContentDescription("Add to favorites").performClick()
-            waitFor("the favorite") { app.graph.library.favorites.value.size == 1 }
+            waitFor("the favorite") { app.graph.library.favorites.value == setOf(loved) }
+            compose.waitUntil(10_000) { compose.onAllNodes(hasContentDescription("Remove from favorites")).fetchSemanticsNodes().isNotEmpty() }
             screenshot("7-now-playing")
+            instrumentation.runOnMainSync { player.togglePlayPause() }
+            waitFor("resuming") { player.state.value.isPlaying }
             val before = player.state.value.index
             compose.onAllNodes(hasContentDescription("Next")).onLast().performClick()
             waitFor("next track") { player.state.value.index != before && player.state.value.isPlaying }
