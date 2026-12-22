@@ -3,60 +3,29 @@ package com.mjolnir.musicplayer.ui.components
 import androidx.compose.foundation.Canvas
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
-import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.scale
+import androidx.compose.ui.graphics.vector.PathParser
+import androidx.compose.ui.geometry.Offset
 import com.mjolnir.musicplayer.ui.theme.MjolnirPalette
 
-/**
- * The Mjolnir (Thor's Hammer) brand mark, drawn in code so it renders
- * identically on Android and desktop without any platform resource plumbing.
- *
- * Coordinates are authored in a 108×108 space and scaled to the given size,
- * mirroring the app's adaptive-icon vector.
- */
+/** Thor's hammer. The launcher icon, `ic_mjolnir_foreground.xml`, uses the same shapes. */
 @Composable
 fun MjolnirMark(modifier: Modifier = Modifier) {
-    Canvas(modifier = modifier) {
-        val s = size.minDimension / 108f
-        fun x(v: Float) = v * s
-        fun y(v: Float) = v * s
-
-        // Hammer head (Ferrari red, burgundy edge)
-        val head = Path().apply {
-            moveTo(x(30f), y(26f)); lineTo(x(78f), y(26f))
-            lineTo(x(82f), y(30f)); lineTo(x(82f), y(52f))
-            lineTo(x(78f), y(56f)); lineTo(x(30f), y(56f))
-            lineTo(x(26f), y(52f)); lineTo(x(26f), y(30f)); close()
+    Canvas(modifier) {
+        val factor = size.minDimension / 108f
+        scale(factor, pivot = Offset.Zero) {
+            SHAPES.forEach { (path, color) -> drawPath(path, color) }
         }
-        drawPath(head, MjolnirPalette.FerrariRed)
-        drawPath(head, MjolnirPalette.BurgundyRed, style = Stroke(width = 2f * s))
-
-        // Faceplate accent (midnight blue)
-        val face = Path().apply {
-            moveTo(x(34f), y(32f)); lineTo(x(74f), y(32f))
-            lineTo(x(74f), y(50f)); lineTo(x(34f), y(50f)); close()
-        }
-        drawPath(face, MjolnirPalette.MidnightBlue)
-
-        // Rune notch (red diamond)
-        val rune = Path().apply {
-            moveTo(x(50f), y(34f)); lineTo(x(58f), y(42f))
-            lineTo(x(50f), y(48f)); lineTo(x(48f), y(42f)); close()
-        }
-        drawPath(rune, MjolnirPalette.FerrariRed)
-
-        // Handle (burgundy, tapered)
-        val handle = Path().apply {
-            moveTo(x(50f), y(56f)); lineTo(x(58f), y(56f))
-            lineTo(x(56f), y(92f)); lineTo(x(52f), y(92f)); close()
-        }
-        drawPath(handle, MjolnirPalette.BurgundyRed)
-
-        // Grip binding (red)
-        val grip = Path().apply {
-            moveTo(x(51f), y(78f)); lineTo(x(57f), y(78f))
-            lineTo(x(57f), y(82f)); lineTo(x(51f), y(82f)); close()
-        }
-        drawPath(grip, MjolnirPalette.FerrariRed)
     }
 }
+
+private val SHAPES: List<Pair<Path, Color>> = listOf(
+    "M47,56h14v38h-14z" to MjolnirPalette.BurgundyRed,                                  // handle
+    "M47,64l14,5v5l-14,-5zM47,76l14,5v5l-14,-5z" to MjolnirPalette.TextSecondary,       // leather wrap
+    "M44,93h20v5l-4,5h-12l-4,-5z" to MjolnirPalette.FerrariRed,                         // pommel
+    "M18,10h72l12,12v24l-12,12h-72l-12,-12v-24z" to MjolnirPalette.FerrariRed,          // head
+    "M6,22l12,-12v48l-12,-12zM102,22l-12,-12v48l12,-12z" to MjolnirPalette.BurgundyRed, // bevelled ends
+    "M57,14l-16,22h11l-3,18l18,-24h-12z" to MjolnirPalette.JetBlack,                    // lightning
+).map { (data, color) -> PathParser().parsePathString(data).toPath() to color }
