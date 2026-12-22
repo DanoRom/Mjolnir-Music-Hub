@@ -1,11 +1,9 @@
 package com.mjolnir.musicplayer.data.db.relation
 
-/**
- * Lightweight projection used by list screens. Contains only the columns a row
- * actually renders, so queries stay narrow and fast on large libraries.
- */
+/** Only the columns a list row and the player need, so queries stay narrow. */
 data class TrackListItem(
     val trackId: Long,
+    val contentUri: String,
     val title: String,
     val durationMs: Long,
     val isLossless: Boolean,
@@ -14,3 +12,19 @@ data class TrackListItem(
     val albumTitle: String?,
     val albumArtUri: String?,
 )
+
+data class AlbumRow(
+    val id: Long,
+    val title: String,
+    val artistName: String,
+    val year: Int?,
+    val artUri: String?,
+    val trackCount: Int,
+)
+
+data class ArtistRow(val id: Long, val name: String, val trackCount: Int)
+
+data class GenreRow(val id: Long, val name: String, val trackCount: Int)
+
+/** What a re-scan needs to know about a track that is already indexed. */
+data class KnownTrack(val id: Long, val uri: String, val modified: Long)

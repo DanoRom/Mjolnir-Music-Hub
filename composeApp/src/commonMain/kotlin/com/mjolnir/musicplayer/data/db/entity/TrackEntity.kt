@@ -44,6 +44,8 @@ data class TrackEntity(
     // Displayed metadata
     val title: String,
     val title_key: String,            // lowercased, article-stripped sort key
+    /** Title, artist and album together; indexed by [TrackFts]. */
+    val search_text: String,
     val album_id: Long?,
     val artist_id: Long?,
     val genre_id: Long?,

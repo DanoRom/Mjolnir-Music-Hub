@@ -4,11 +4,8 @@ import androidx.room.ConstructedBy
 import androidx.room.Database
 import androidx.room.RoomDatabase
 import androidx.room.RoomDatabaseConstructor
-import com.mjolnir.musicplayer.data.db.dao.AlbumDao
-import com.mjolnir.musicplayer.data.db.dao.ArtistDao
 import com.mjolnir.musicplayer.data.db.dao.EqPresetDao
-import com.mjolnir.musicplayer.data.db.dao.GenreDao
-import com.mjolnir.musicplayer.data.db.dao.TrackDao
+import com.mjolnir.musicplayer.data.db.dao.LibraryDao
 import com.mjolnir.musicplayer.data.db.entity.AlbumEntity
 import com.mjolnir.musicplayer.data.db.entity.ArtistEntity
 import com.mjolnir.musicplayer.data.db.entity.EqPresetEntity
@@ -41,10 +38,7 @@ import com.mjolnir.musicplayer.data.db.entity.TrackFts
 )
 @ConstructedBy(MjolnirDatabaseConstructor::class)
 abstract class MjolnirDatabase : RoomDatabase() {
-    abstract fun trackDao(): TrackDao
-    abstract fun albumDao(): AlbumDao
-    abstract fun artistDao(): ArtistDao
-    abstract fun genreDao(): GenreDao
+    abstract fun libraryDao(): LibraryDao
     abstract fun eqPresetDao(): EqPresetDao
 
     companion object {

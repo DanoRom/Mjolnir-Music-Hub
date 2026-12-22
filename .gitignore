@@ -19,3 +19,7 @@ captures/
 *.jks
 *.keystore
 secrets.properties
+
+# Public throwaway key that signs test builds
+!composeApp/debug.p12
+build.log

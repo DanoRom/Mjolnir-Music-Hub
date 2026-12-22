@@ -8,7 +8,7 @@ import kotlin.math.sqrt
 
 /**
  * A single biquad IIR filter (RBJ "Audio EQ Cookbook" coefficients), the DSP
- * building block of the desktop equalizer. Keeps its own per-instance delay
+ * building block of the equalizer. Keeps its own per-instance delay
  * state, so one biquad handles one channel of one band.
  */
 class Biquad {

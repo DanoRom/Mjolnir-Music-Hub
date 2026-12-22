@@ -17,6 +17,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Slider
 import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.Switch
@@ -32,7 +33,6 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.mjolnir.musicplayer.platform.platformName
 import com.mjolnir.musicplayer.ui.components.MjolnirMark
 import com.mjolnir.musicplayer.ui.theme.MjolnirPalette
 
@@ -53,6 +53,7 @@ fun EqualizerScreen(
         modifier = modifier
             .fillMaxSize()
             .background(MjolnirPalette.JetBlack)
+            .verticalScroll(rememberScrollState())
             .padding(16.dp),
     ) {
         Header(enabled = state.enabled, onEnabledChange = viewModel::onEnabledChange)
@@ -77,7 +78,7 @@ private fun Header(enabled: Boolean, onEnabledChange: (Boolean) -> Unit) {
         Column {
             Text("EQUALIZER", color = MjolnirPalette.TextPrimary, fontSize = 20.sp, fontWeight = FontWeight.Bold)
             Text(
-                text = platformName().uppercase() + " · DSP",
+                text = "10-BAND DSP",
                 color = MjolnirPalette.TextSecondary,
                 fontSize = 9.sp,
                 fontWeight = FontWeight.Medium,

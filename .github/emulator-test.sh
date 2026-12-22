@@ -1,0 +1,10 @@
+#!/usr/bin/env bash
+# Installs the app on the running emulator, tests it and collects screenshots.
+set -x
+adb install -r composeApp/build/outputs/apk/debug/composeApp-debug.apk
+adb install -r composeApp/build/outputs/apk/androidTest/debug/composeApp-debug-androidTest.apk
+adb logcat -c
+adb shell am instrument -w com.mjolnir.musicplayer.test/androidx.test.runner.AndroidJUnitRunner | tee test.log
+adb logcat -d > logcat.txt
+adb pull /sdcard/Android/data/com.mjolnir.musicplayer/files/screenshots screenshots
+grep -q "^OK (" test.log

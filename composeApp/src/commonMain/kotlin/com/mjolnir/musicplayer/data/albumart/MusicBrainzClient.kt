@@ -1,54 +1,58 @@
 package com.mjolnir.musicplayer.data.albumart
 
 import io.ktor.client.HttpClient
+import io.ktor.client.call.body
 import io.ktor.client.request.get
 import io.ktor.client.request.header
 import io.ktor.client.request.parameter
-import io.ktor.client.call.body
+import io.ktor.client.statement.bodyAsText
+import io.ktor.http.HttpStatusCode
+import io.ktor.http.isSuccess
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
+import kotlinx.serialization.json.Json
 
-/**
- * Shared MusicBrainz + Cover Art Archive client. The HTTP engine is provided per
- * platform (OkHttp on Android, CIO on desktop) but the request/response logic
- * lives here once.
- *
- * Flow: search a release-group by artist + album → take its MBID → the Cover Art
- * Archive front-cover URL is derived from that MBID.
- *
- * MusicBrainz asks callers for a descriptive User-Agent and ~1 req/sec; both are
- * honored here and by the scheduling caller.
- */
+/** Looks albums up on MusicBrainz and loads covers from the Cover Art Archive. */
 class MusicBrainzClient(private val http: HttpClient) {
 
-    suspend fun findFrontCoverUrl(artist: String, album: String): String? {
-        val lucene = "releasegroup:\"$album\" AND artist:\"$artist\""
-        val response: ReleaseGroupSearch = http.get("$BASE/ws/2/release-group") {
-            parameter("query", lucene)
+    /** Cover image bytes, null if there is none. Throws if a service fails. */
+    suspend fun findCover(artist: String, album: String): ByteArray? {
+        val response = http.get("https://musicbrainz.org/ws/2/release-group") {
+            parameter("query", "releasegroup:\"${escape(album)}\" AND artist:\"${escape(artist)}\"")
             parameter("fmt", "json")
             parameter("limit", 1)
             header("User-Agent", USER_AGENT)
-        }.body()
+        }
+        check(response.status.isSuccess()) { "MusicBrainz answered ${response.status}" }
+        val id = parseBestMatch(response.bodyAsText()) ?: return null
 
-        val mbid = response.releaseGroups.firstOrNull()?.mbid ?: return null
-        return "https://coverartarchive.org/release-group/$mbid/front-500"
+        val cover = http.get("https://coverartarchive.org/release-group/$id/front-500") {
+            header("User-Agent", USER_AGENT)
+        }
+        if (cover.status == HttpStatusCode.NotFound) return null
+        check(cover.status.isSuccess()) { "Cover Art Archive answered ${cover.status}" }
+        return cover.body<ByteArray>()
     }
 
     companion object {
-        private const val BASE = "https://musicbrainz.org"
         private const val USER_AGENT =
             "MjolnirMusicPlayer/1.0.0 ( https://github.com/danorom/mj-lnir_music-player )"
+        private const val MIN_SCORE = 85
+        private val json = Json { ignoreUnknownKeys = true }
+
+        private fun escape(value: String) = value.replace("\\", "\\\\").replace("\"", "\\\"")
+
+        /** Id of the first match, unless it is too uncertain to be the same album. */
+        internal fun parseBestMatch(body: String): String? =
+            json.decodeFromString(ReleaseGroupSearch.serializer(), body)
+                .releaseGroups.firstOrNull()?.takeIf { it.score >= MIN_SCORE }?.id
     }
 }
 
 @Serializable
-data class ReleaseGroupSearch(
+internal data class ReleaseGroupSearch(
     @SerialName("release-groups") val releaseGroups: List<ReleaseGroup> = emptyList(),
 )
 
 @Serializable
-data class ReleaseGroup(
-    @SerialName("id") val mbid: String,
-    @SerialName("title") val title: String? = null,
-    @SerialName("primary-type") val primaryType: String? = null,
-)
+internal data class ReleaseGroup(val id: String, val score: Int = 0)

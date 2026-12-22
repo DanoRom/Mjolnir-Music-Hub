@@ -23,7 +23,7 @@ data class PlaylistEntity(
         ForeignKey(entity = PlaylistEntity::class, parentColumns = ["id"], childColumns = ["playlist_id"], onDelete = ForeignKey.CASCADE),
         ForeignKey(entity = TrackEntity::class, parentColumns = ["id"], childColumns = ["track_id"], onDelete = ForeignKey.CASCADE),
     ],
-    indices = [Index(value = ["playlist_id", "position"])],
+    indices = [Index(value = ["playlist_id", "position"]), Index(value = ["track_id"])],
 )
 data class PlaylistTrackCrossRef(
     val playlist_id: Long,

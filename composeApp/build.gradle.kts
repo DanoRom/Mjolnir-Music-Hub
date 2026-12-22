@@ -33,7 +33,6 @@ kotlin {
             implementation(compose.foundation)
             implementation(compose.material3)
             implementation(compose.ui)
-            implementation(compose.components.resources)
             implementation(libs.androidx.lifecycle.viewmodel)
             implementation(libs.androidx.lifecycle.runtimeCompose)
 
@@ -42,13 +41,11 @@ kotlin {
             implementation(libs.sqlite.bundled)
 
             implementation(libs.ktor.client.core)
-            implementation(libs.ktor.client.contentNegotiation)
             implementation(libs.ktor.serialization.json)
         }
 
         // -------- Android-only backends --------
         androidMain.dependencies {
-            implementation(compose.preview)
             implementation(libs.androidx.activityCompose)
             implementation(libs.androidx.media3.exoplayer)
             implementation(libs.androidx.media3.session)
@@ -61,7 +58,13 @@ kotlin {
             implementation(libs.kotlinx.coroutines.swing)
             implementation(libs.ktor.client.cio)
             implementation(libs.jaudiotagger)   // tag reading on the JVM
+            implementation(libs.mp3spi)
+            implementation(libs.vorbisspi)
+            implementation(libs.jflac)
         }
+
+        val desktopTest by getting
+        desktopTest.dependencies { implementation(kotlin("test-junit")) }
     }
 }
 
@@ -73,8 +76,19 @@ android {
         applicationId = "com.mjolnir.musicplayer"
         minSdk = libs.versions.android.minSdk.get().toInt()
         targetSdk = libs.versions.android.targetSdk.get().toInt()
-        versionCode = 1
-        versionName = "1.0.0"
+        versionCode = 2
+        versionName = "1.1.0"
+        testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+    }
+
+    // A fixed key, so a new test build installs over the previous one. This is
+    // a throwaway debug key with a public password, not a release key.
+    signingConfigs.getByName("debug") {
+        storeFile = file("debug.p12")
+        storeType = "pkcs12"
+        storePassword = "android"
+        keyAlias = "androiddebugkey"
+        keyPassword = "android"
     }
 
     buildTypes {
@@ -92,6 +106,10 @@ room { schemaDirectory("$projectDir/schemas") }
 dependencies {
     add("kspAndroid", libs.room.compiler)
     add("kspDesktop", libs.room.compiler)
+
+    add("androidTestImplementation", libs.androidx.uiTest)
+    add("androidTestImplementation", libs.androidx.testRunner)
+    add("androidTestImplementation", libs.androidx.testExt)
 }
 
 compose.desktop {
@@ -99,10 +117,12 @@ compose.desktop {
         mainClass = "com.mjolnir.musicplayer.MainKt"
         nativeDistributions {
             targetFormats(TargetFormat.Msi, TargetFormat.Exe, TargetFormat.Dmg, TargetFormat.Deb)
+            modules("java.desktop", "java.logging", "java.naming", "jdk.unsupported")
             packageName = "Mjolnir"
-            packageVersion = "1.0.0"
-            description = "Mjolnir — Audiophile Music Player"
+            packageVersion = "1.1.0"
+            description = "Mjolnir - Audiophile Music Player"
             windows {
+                shortcut = true
                 menuGroup = "Mjolnir"
                 // A stable UUID keeps Windows upgrades in place across versions.
                 upgradeUuid = "7B1E2B00-FF28-00FF-0F1A-2E0A0A0B0000"

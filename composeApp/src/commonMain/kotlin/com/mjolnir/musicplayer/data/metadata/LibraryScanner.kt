@@ -2,79 +2,77 @@ package com.mjolnir.musicplayer.data.metadata
 
 import com.mjolnir.musicplayer.data.db.MjolnirDatabase
 import com.mjolnir.musicplayer.data.db.entity.AlbumEntity
-import com.mjolnir.musicplayer.data.db.entity.ArtState
 import com.mjolnir.musicplayer.data.db.entity.ArtistEntity
 import com.mjolnir.musicplayer.data.db.entity.GenreEntity
 import com.mjolnir.musicplayer.data.db.entity.TrackEntity
 
 /**
- * Indexes a music collection into the Room library. Platform-agnostic: it is
- * handed a [MediaSource] (file enumerator) and an [AudioTagReader] (tag parser),
- * both provided per platform, and owns all the shared logic.
- *
- * Designed for very large libraries:
- *  - Parses and inserts in batches so memory stays flat regardless of size.
- *  - Incremental: files already present are skipped, so re-scans of a 100k
- *    library touch only what actually changed.
- *  - Artists/albums/genres are interned through caches to avoid a DB round-trip
- *    per track.
+ * Brings the database in line with a [MediaSource]: adds new files, re-reads
+ * changed ones and drops files that are gone. Unchanged files are not opened,
+ * and rows are written in batches so memory stays flat on huge libraries.
  */
-class LibraryScanner(
-    private val db: MjolnirDatabase,
-    private val source: MediaSource,
-    private val tagReader: AudioTagReader,
-) {
-    private val batchSize = 500
+class LibraryScanner(private val db: MjolnirDatabase, private val source: MediaSource) {
 
-    private val genreCache = mutableMapOf<String, Long>()
-    private val artistCache = mutableMapOf<String, Long>()
-    private val albumCache = mutableMapOf<Pair<String, Long>, Long>()
+    private val dao = db.libraryDao()
+    private val genres = HashMap<String, Long>()
+    private val artists = HashMap<String, Long>()
+    private val albums = HashMap<Pair<String, Long>, Long>()
 
-    suspend fun scan(onProgress: (scanned: Int) -> Unit = {}): Int {
-        seedGenreBuckets()
+    /** Returns how many tracks were added or updated. */
+    suspend fun scan(onBatch: suspend (saved: Int) -> Unit = {}): Int {
+        if (!source.isAvailable()) return 0
+        genres.clear(); artists.clear(); albums.clear()
+        GenreClassifier.CANONICAL_BUCKETS.forEachIndexed { order, name ->
+            genres[name] = dao.genreId(name)
+                ?: dao.insertGenre(GenreEntity(canonical_name = name, sort_order = order))
+        }
 
-        val known = db.trackDao().allContentUris().toHashSet()
-        val batch = ArrayList<TrackEntity>(batchSize)
-        var scanned = 0
+        // Whatever is left in here at the end no longer exists on the device.
+        val known = dao.knownTracks().associateByTo(HashMap()) { it.uri }
+        val batch = ArrayList<TrackEntity>(BATCH)
+        var saved = 0
+
+        suspend fun flush() {
+            if (batch.isEmpty()) return
+            dao.saveTracks(batch.toList())
+            saved += batch.size
+            batch.clear()
+            onBatch(saved)
+        }
 
         for (ref in source.enumerate()) {
-            if (ref.contentUri in known) continue          // incremental skip
-            val parsed = tagReader.read(ref) ?: continue
-            batch += toEntity(parsed)
+            val existing = known.remove(ref.contentUri)
+            if (existing != null && existing.modified == ref.dateModified) continue
+            val parsed = ref.parse() ?: continue
+            batch += toEntity(ref, parsed, existing?.id ?: 0L)
+            if (batch.size >= BATCH) flush()
+        }
+        flush()
 
-            if (batch.size >= batchSize) {
-                db.trackDao().insertAll(batch)
-                scanned += batch.size
-                onProgress(scanned)
-                batch.clear()
-            }
+        if (known.isNotEmpty()) {
+            known.values.map { it.id }.chunked(BATCH).forEach { dao.deleteTracks(it) }
+            onBatch(saved)
         }
-        if (batch.isNotEmpty()) {
-            db.trackDao().insertAll(batch)
-            scanned += batch.size
-            onProgress(scanned)
-        }
-        return scanned
+        dao.deleteEmptyAlbums()
+        return saved
     }
 
-    private suspend fun toEntity(p: ParsedTrack): TrackEntity {
-        val genreId = internGenre(GenreClassifier.classify(p.rawGenre))
-        val artistId = p.artist?.let { internArtist(it) }
-        val albumArtistId = (p.albumArtist ?: p.artist)?.let { internArtist(it) }
-        val albumId = p.album?.let { title ->
-            albumArtistId?.let { internAlbum(title, it, p.year, p.hasEmbeddedArt) }
-        }
-
+    private suspend fun toEntity(ref: MediaFileRef, p: ParsedTrack, id: Long): TrackEntity {
+        val artist = p.artist ?: p.albumArtist ?: UNKNOWN_ARTIST
+        val album = p.album ?: UNKNOWN_ALBUM
+        val albumArtist = p.albumArtist ?: artist
         return TrackEntity(
-            content_uri = p.contentUri,
-            file_size = p.fileSize,
+            id = id,
+            content_uri = ref.contentUri,
+            file_size = ref.fileSize,
             date_added = nowMillis(),
-            date_modified = p.dateModified,
+            date_modified = ref.dateModified,
             title = p.title,
             title_key = sortKey(p.title),
-            album_id = albumId,
-            artist_id = artistId,
-            genre_id = genreId,
+            search_text = "${p.title} $artist $album",
+            album_id = albumId(album, artistId(albumArtist), p),
+            artist_id = artistId(artist),
+            genre_id = genres.getValue(GenreClassifier.classify(p.rawGenre)),
             track_no = p.trackNo,
             disc_no = p.discNo,
             year = p.year,
@@ -88,41 +86,26 @@ class LibraryScanner(
         )
     }
 
-    private suspend fun seedGenreBuckets() {
-        GenreClassifier.CANONICAL_BUCKETS.forEachIndexed { index, name ->
-            val id = db.genreDao().findId(name)
-                ?: db.genreDao().insert(GenreEntity(canonical_name = name, sort_order = index))
-            genreCache[name] = id
-        }
+    private suspend fun artistId(name: String): Long = artists.getOrPut(name) {
+        dao.artistId(name) ?: dao.insertArtist(ArtistEntity(name = name, sort_name = sortKey(name)))
     }
 
-    private suspend fun internGenre(name: String): Long =
-        genreCache.getOrPut(name) {
-            db.genreDao().findId(name) ?: db.genreDao().insert(GenreEntity(canonical_name = name))
-        }
-
-    private suspend fun internArtist(name: String): Long =
-        artistCache.getOrPut(name) {
-            db.artistDao().findId(name)
-                ?: db.artistDao().insert(ArtistEntity(name = name, sort_name = sortKey(name)))
-        }
-
-    private suspend fun internAlbum(title: String, artistId: Long, year: Int?, embeddedArt: Boolean): Long =
-        albumCache.getOrPut(title to artistId) {
-            db.albumDao().findId(title, artistId) ?: db.albumDao().insert(
-                AlbumEntity(
-                    title = title,
-                    artist_id = artistId,
-                    year = year,
-                    art_state = if (embeddedArt) ArtState.EMBEDDED else ArtState.MISSING,
-                )
+    private suspend fun albumId(title: String, artistId: Long, p: ParsedTrack): Long =
+        albums.getOrPut(title to artistId) {
+            dao.albumId(title, artistId) ?: dao.insertAlbum(
+                AlbumEntity(title = title, artist_id = artistId, year = p.year, art_uri = p.artUri)
             )
         }
 
-    /** Lower-cases and strips a leading article for correct alphabetical sorting. */
     private fun sortKey(value: String): String =
         value.trim().lowercase().removePrefix("the ").removePrefix("a ").removePrefix("an ")
+
+    companion object {
+        const val UNKNOWN_ARTIST = "Unknown artist"
+        const val UNKNOWN_ALBUM = "Unknown album"
+        private const val BATCH = 500
+    }
 }
 
-/** Wall-clock millis — provided per platform (no common `System` on KMP). */
+/** Wall-clock milliseconds. */
 expect fun nowMillis(): Long

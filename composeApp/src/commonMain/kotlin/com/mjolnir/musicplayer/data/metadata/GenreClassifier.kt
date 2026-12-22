@@ -24,7 +24,9 @@ object GenreClassifier {
         listOf("classicrock", "70srock", "60srock", "albumrock") to "Classic Rock",
         listOf("hardrock", "arenarock") to "Hard Rock",
         listOf("metal", "metalcore", "thrash", "deathmetal", "blackmetal", "doom", "djent") to "Metal",
-        listOf("blues", "rhythmandblues", "rnbblues", "deltablues") to "Blues",
+        // R&B is soul, not blues, so it has to be matched before "blues".
+        listOf("rhythmandblues", "randb", "rnb") to "Soul",
+        listOf("blues") to "Blues",
         listOf("jazz", "bebop", "swing", "fusion", "bossanova") to "Jazz",
         listOf("hiphop", "rap", "trap", "grime") to "Hip-Hop",
         listOf("electronic", "techno", "house", "edm", "trance", "dubstep", "drumandbass", "synthwave") to "Electronic",
@@ -32,7 +34,7 @@ object GenreClassifier {
         listOf("folk", "acoustic", "singersongwriter", "americana") to "Folk",
         listOf("country", "bluegrass", "honkytonk") to "Country",
         listOf("reggae", "ska", "dub", "dancehall") to "Reggae",
-        listOf("soul", "funk", "motown", "randb", "rnb") to "Soul",
+        listOf("soul", "funk", "motown") to "Soul",
         listOf("pop", "synthpop", "dancepop", "electropop") to "Pop",
         // Generic rock last so it never shadows the specific rock buckets above.
         listOf("rock", "punk", "grunge", "indie", "altrock", "alternative") to "Rock",
@@ -43,7 +45,7 @@ object GenreClassifier {
     fun classify(rawTag: String?): String {
         if (rawTag.isNullOrBlank()) return UNKNOWN
         val primary = rawTag.split('/', ';', ',').first()
-        val normalized = primary.lowercase().replace(NON_ALNUM, "")
+        val normalized = primary.lowercase().replace("&", "and").replace(NON_ALNUM, "")
         if (normalized.isEmpty()) return UNKNOWN
         for ((keywords, bucket) in RULES) {
             if (keywords.any { normalized.contains(it) }) return bucket

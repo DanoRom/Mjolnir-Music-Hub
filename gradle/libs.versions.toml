@@ -11,6 +11,12 @@ ksp = "2.0.20-1.0.25"
 coroutines = "1.8.1"
 ktor = "2.3.12"
 jaudiotagger = "3.0.1"
+mp3spi = "1.9.5.4"
+vorbisspi = "1.0.3.3"
+jflac = "1.5.2"
+androidx-uiTest = "1.6.8"
+androidx-testRunner = "1.6.2"
+androidx-testExt = "1.2.1"
 
 # Android SDK levels
 android-compileSdk = "34"
@@ -40,11 +46,20 @@ kotlinx-coroutines-swing = { module = "org.jetbrains.kotlinx:kotlinx-coroutines-
 ktor-client-core = { module = "io.ktor:ktor-client-core", version.ref = "ktor" }
 ktor-client-cio = { module = "io.ktor:ktor-client-cio", version.ref = "ktor" }
 ktor-client-okhttp = { module = "io.ktor:ktor-client-okhttp", version.ref = "ktor" }
-ktor-client-contentNegotiation = { module = "io.ktor:ktor-client-content-negotiation", version.ref = "ktor" }
 ktor-serialization-json = { module = "io.ktor:ktor-serialization-kotlinx-json", version.ref = "ktor" }
 
 # Desktop metadata tag reader
 jaudiotagger = { module = "net.jthink:jaudiotagger", version.ref = "jaudiotagger" }
+
+# Desktop decoders (Java Sound plug-ins)
+mp3spi = { module = "com.googlecode.soundlibs:mp3spi", version.ref = "mp3spi" }
+vorbisspi = { module = "com.googlecode.soundlibs:vorbisspi", version.ref = "vorbisspi" }
+jflac = { module = "org.jflac:jflac-codec", version.ref = "jflac" }
+
+# Tests on an Android device or emulator
+androidx-uiTest = { module = "androidx.compose.ui:ui-test-junit4", version.ref = "androidx-uiTest" }
+androidx-testRunner = { module = "androidx.test:runner", version.ref = "androidx-testRunner" }
+androidx-testExt = { module = "androidx.test.ext:junit", version.ref = "androidx-testExt" }
 
 [plugins]
 androidApplication = { id = "com.android.application", version.ref = "agp" }

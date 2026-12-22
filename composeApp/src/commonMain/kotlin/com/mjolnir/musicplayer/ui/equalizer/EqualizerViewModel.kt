@@ -1,6 +1,7 @@
 package com.mjolnir.musicplayer.ui.equalizer
 
 import androidx.lifecycle.ViewModel
+import com.mjolnir.musicplayer.SettingsStore
 import com.mjolnir.musicplayer.audio.AudioEqualizer
 import com.mjolnir.musicplayer.audio.EqPresets
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -8,18 +9,38 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 
-/**
- * Bridges an [AudioEqualizer] backend with the shared Compose UI. Identical on
- * every platform — only the injected backend differs.
- */
+/** Connects the equalizer to its screen and remembers its settings. */
 class EqualizerViewModel(
     private val equalizer: AudioEqualizer,
+    private val settings: SettingsStore,
 ) : ViewModel() {
 
     private val _state = MutableStateFlow(EqualizerUiState())
     val state: StateFlow<EqualizerUiState> = _state.asStateFlow()
 
-    init { syncFromBackend() }
+    init {
+        restore()
+        syncFromBackend()
+    }
+
+    private fun save() {
+        val s = _state.value
+        settings.put(
+            KEY,
+            listOf(s.enabled, s.bassBoost, s.selectedPreset.orEmpty(), s.bands.joinToString(",") { it.gainDb.toString() })
+                .joinToString("|"),
+        )
+    }
+
+    private fun restore() {
+        val parts = settings.get(KEY)?.split("|")?.takeIf { it.size == 4 } ?: return
+        val enabled = parts[0] == "true"
+        val bass = parts[1].toIntOrNull() ?: 0
+        equalizer.setEnabled(enabled)
+        equalizer.setBassBoost(bass)
+        parts[3].split(",").forEachIndexed { i, gain -> equalizer.setBandGainDb(i, gain.toFloatOrNull() ?: 0f) }
+        _state.update { it.copy(enabled = enabled, bassBoost = bass, selectedPreset = parts[2].ifEmpty { null }) }
+    }
 
     /** Rebuilds UI state from the backend's current band layout and gains. */
     fun syncFromBackend() {
@@ -50,16 +71,19 @@ class EqualizerViewModel(
                 bands = s.bands.map { if (it.index == index) it.copy(gainDb = gainDb) else it },
             )
         }
+        save()
     }
 
     fun onBassBoostChange(strength: Int) {
         equalizer.setBassBoost(strength)
-        _state.update { it.copy(bassBoost = strength) }
+        _state.update { it.copy(bassBoost = strength, selectedPreset = null) }
+        save()
     }
 
     fun onEnabledChange(enabled: Boolean) {
         equalizer.setEnabled(enabled)
         _state.update { it.copy(enabled = enabled) }
+        save()
     }
 
     fun onPresetSelected(name: String) {
@@ -75,6 +99,7 @@ class EqualizerViewModel(
                 },
             )
         }
+        save()
     }
 
     override fun onCleared() {
@@ -86,4 +111,6 @@ class EqualizerViewModel(
         hz >= 1000 -> "${hz / 1000}k"
         else -> hz.toString()
     }
+
+    private companion object { const val KEY = "equalizer" }
 }

@@ -2,14 +2,7 @@ package com.mjolnir.musicplayer.audio
 
 import kotlin.math.roundToInt
 
-/**
- * Platform-agnostic contract for the DSP chain the UI drives.
- *
- * Android implements this over [android.media.audiofx.Equalizer] +
- * [android.media.audiofx.BassBoost]; the desktop implements it as a real
- * software biquad filter bank applied to the JVM audio stream. The UI never
- * knows which — it only ever speaks in **decibels** and a 0..1000 bass strength.
- */
+/** What the equalizer screen drives. Gains are always in decibels. */
 interface AudioEqualizer {
 
     /** Number of usable bands on this backend. */

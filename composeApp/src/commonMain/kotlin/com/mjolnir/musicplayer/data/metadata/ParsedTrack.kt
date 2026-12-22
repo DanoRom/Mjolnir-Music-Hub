@@ -1,44 +1,44 @@
 package com.mjolnir.musicplayer.data.metadata
 
-/** Raw metadata extracted from a single audio file before DB normalization. */
+/** Tags and technical facts of one audio file, before they enter the database. */
 data class ParsedTrack(
-    val contentUri: String,
-    val fileSize: Long,
-    val dateModified: Long,
     val title: String,
     val artist: String?,
     val albumArtist: String?,
     val album: String?,
     val rawGenre: String?,
-    val trackNo: Int,
-    val discNo: Int,
-    val year: Int?,
-    val durationMs: Long,
-    val bitrateKbps: Int,
-    val sampleRateHz: Int,
-    val bitDepth: Int,
-    val channels: Int,
-    val codec: String?,
-    val isLossless: Boolean,
-    val hasEmbeddedArt: Boolean,
+    val trackNo: Int = 0,
+    val discNo: Int = 1,
+    val year: Int? = null,
+    val durationMs: Long = 0,
+    val bitrateKbps: Int = 0,
+    val sampleRateHz: Int = 0,
+    val bitDepth: Int = 0,
+    val channels: Int = 2,
+    val codec: String? = null,
+    val isLossless: Boolean = false,
+    /** Where this track's own cover may be found; checked later by the art worker. */
+    val artUri: String? = null,
 )
 
-/** A file the scanner has located but not yet parsed. */
-data class MediaFileRef(
+/** A file on the device. [parse] is only called when the file is new or changed. */
+class MediaFileRef(
     val contentUri: String,
     val fileSize: Long,
     val dateModified: Long,
+    val parse: () -> ParsedTrack?,
 )
 
-/**
- * Platform tag reader. Android reads via `MediaMetadataRetriever`; desktop reads
- * via jaudiotagger. Both return the shared [ParsedTrack] shape.
- */
-interface AudioTagReader {
-    fun read(ref: MediaFileRef): ParsedTrack?
+/** Where music comes from: MediaStore on Android, folders on desktop. */
+interface MediaSource {
+    /** False when the source cannot currently be read, so nothing gets removed. */
+    fun isAvailable(): Boolean
+    fun enumerate(): Sequence<MediaFileRef>
 }
 
-/** Platform file enumerator: MediaStore on Android, a filesystem walk on desktop. */
-interface MediaSource {
-    fun enumerate(): Sequence<MediaFileRef>
+/** Codec label and whether it is lossless, from a file name. */
+fun codecOf(fileName: String): Pair<String?, Boolean> {
+    val ext = fileName.substringAfterLast('.', "").lowercase()
+    if (ext.isEmpty()) return null to false
+    return ext.uppercase() to (ext in setOf("flac", "wav", "aiff", "aif", "alac", "ape", "wv", "dsf", "dff"))
 }
