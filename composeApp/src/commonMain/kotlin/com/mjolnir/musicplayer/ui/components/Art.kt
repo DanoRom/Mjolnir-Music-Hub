@@ -22,18 +22,18 @@ import kotlinx.coroutines.withContext
 /** Loads covers, keeping recently shown ones in memory. */
 class ArtLoader(private val decode: (uri: String, sizePx: Int) -> ImageBitmap?) {
     private val lock = Mutex()
-    private val cache = LinkedHashMap<Pair<String, Int>, ImageBitmap?>()
+    private val cache = LinkedHashMap<Pair<String, Int>, ImageBitmap>()
 
     suspend fun load(uri: String, sizePx: Int): ImageBitmap? {
         val key = uri to sizePx
         lock.withLock {
-            if (key in cache) {
-                val hit = cache.remove(key)
+            cache.remove(key)?.let { hit ->
                 cache[key] = hit // most recently used goes last
                 return hit
             }
         }
         val image = withContext(Dispatchers.Default) { runCatching { decode(uri, sizePx) }.getOrNull() }
+            ?: return null
         lock.withLock {
             cache[key] = image
             while (cache.size > MAX_ENTRIES) cache.remove(cache.keys.first())

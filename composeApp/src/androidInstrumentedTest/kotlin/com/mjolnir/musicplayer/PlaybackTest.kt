@@ -16,6 +16,7 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import com.mjolnir.musicplayer.platform.audioPermission
 import com.mjolnir.musicplayer.player.RepeatMode
+import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -92,6 +93,11 @@ class PlaybackTest {
 
             compose.onNodeWithText("Albums").performClick()
             waitForText("Forged")
+            waitFor("the cover inside thunder.flac") {
+                runBlocking {
+                    app.graph.library.dao.albums().single().artUri?.let { app.graph.art.load(it, 400) } != null
+                }
+            }
             screenshot("3-albums")
 
             compose.onNodeWithText("EQ").performClick()

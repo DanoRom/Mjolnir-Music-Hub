@@ -121,9 +121,7 @@ private fun BandPanel(state: EqualizerUiState, onBandChange: (Int, Float) -> Uni
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .horizontalScroll(rememberScrollState())
                 .padding(vertical = 12.dp, horizontal = 4.dp),
-            horizontalArrangement = Arrangement.spacedBy(4.dp),
         ) {
             state.bands.forEach { band ->
                 VerticalFader(
@@ -131,7 +129,7 @@ private fun BandPanel(state: EqualizerUiState, onBandChange: (Int, Float) -> Uni
                     range = state.minDb..state.maxDb,
                     label = band.label,
                     onChange = { onBandChange(band.index, it) },
-                    modifier = Modifier.height(240.dp),
+                    modifier = Modifier.weight(1f).height(240.dp),
                 )
             }
         }
