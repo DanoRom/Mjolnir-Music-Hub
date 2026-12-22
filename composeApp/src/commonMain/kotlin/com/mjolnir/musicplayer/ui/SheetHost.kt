@@ -253,7 +253,7 @@ private fun NameEntry(graph: AppGraph, sheet: Sheet.EnterName) {
         }
     }
     Title(sheet.title)
-    TextInput(name, { name = it.take(80) }, "Name", Modifier.padding(horizontal = 22.dp, vertical = 8.dp), onDone = submit)
+    TextInput(name, { name = it.take(80) }, "Name", Modifier.padding(horizontal = 22.dp, vertical = 8.dp), focus = true, onDone = submit)
     Buttons(graph, sheet.action, submit)
 }
 

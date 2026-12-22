@@ -64,12 +64,12 @@ fun App(graph: AppGraph, access: LibraryAccess, modifier: Modifier = Modifier) {
             if (maxWidth >= 860.dp) {
                 Row(Modifier.fillMaxSize()) {
                     SideBar(graph)
-                    Box(Modifier.weight(1f)) { Content(graph, access) }
+                    Box(Modifier.weight(1f)) { Content(graph, access, wide = true) }
                     if (state.current != null) NowPlayingScreen(graph, Modifier.width(360.dp), panel = true)
                 }
             } else {
                 Column(Modifier.fillMaxSize()) {
-                    Box(Modifier.weight(1f)) { Content(graph, access) }
+                    Box(Modifier.weight(1f)) { Content(graph, access, wide = false) }
                     MiniPlayer(graph)
                     TabBar(graph)
                 }
@@ -84,7 +84,7 @@ fun App(graph: AppGraph, access: LibraryAccess, modifier: Modifier = Modifier) {
 }
 
 @Composable
-private fun Content(graph: AppGraph, access: LibraryAccess) {
+private fun Content(graph: AppGraph, access: LibraryAccess, wide: Boolean) {
     val navigator = graph.navigator
     // Keeps scroll positions while other screens are shown.
     val holder = rememberSaveableStateHolder()
@@ -94,7 +94,7 @@ private fun Content(graph: AppGraph, access: LibraryAccess) {
                 is Page.Tracks -> TracksPage(graph, page)
                 Page.Settings -> SettingsScreen(graph)
                 null -> Column(Modifier.fillMaxSize()) {
-                    TopBar(graph, access, tab)
+                    TopBar(graph, access, tab, brand = tab == Tab.HOME && !wide)
                     Box(Modifier.weight(1f)) {
                         when (tab) {
                             Tab.HOME -> HomeScreen(graph, access)
@@ -113,18 +113,18 @@ private fun Content(graph: AppGraph, access: LibraryAccess) {
 }
 
 @Composable
-private fun TopBar(graph: AppGraph, access: LibraryAccess, tab: Tab) {
+private fun TopBar(graph: AppGraph, access: LibraryAccess, tab: Tab, brand: Boolean) {
     val scan by graph.library.scan.collectAsState()
     Row(
         Modifier.fillMaxWidth().padding(start = 16.dp, end = 4.dp, top = 6.dp, bottom = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        if (tab == Tab.HOME) {
+        if (brand) {
             MjolnirMark(Modifier.size(34.dp))
             Spacer(Modifier.width(10.dp))
         }
         Column(Modifier.weight(1f)) {
-            Text(if (tab == Tab.HOME) "Mjolnir" else tab.label, color = MjolnirPalette.TextPrimary, fontSize = 26.sp, fontWeight = FontWeight.Bold)
+            Text(if (brand) "Mjolnir" else tab.label, color = MjolnirPalette.TextPrimary, fontSize = 26.sp, fontWeight = FontWeight.Bold)
             if (scan.running && scan.saved > 0) {
                 Text("Adding music… ${scan.saved}", color = MjolnirPalette.TextSecondary, fontSize = 12.sp)
             }

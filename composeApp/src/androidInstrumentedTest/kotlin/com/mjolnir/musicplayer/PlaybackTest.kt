@@ -105,7 +105,7 @@ class PlaybackTest {
             screenshot("3-menu")
             compose.onNodeWithText("Add to playlist").performClick()
             compose.onNodeWithText("New playlist").performClick()
-            compose.onNode(hasSetTextAction()).performTextInput("Thunder mix")
+            compose.onAllNodes(hasSetTextAction()).onLast().performTextInput("Thunder mix")
             compose.onNodeWithText("Create").performClick()
             waitFor("the new playlist") { runBlocking { app.graph.library.dao.playlists().any { it.name == "Thunder mix" && it.trackCount == 1 } } }
             waitFor("a counted play") { runBlocking { app.graph.library.dao.playedCount() } > 0 }

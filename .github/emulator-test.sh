@@ -3,6 +3,9 @@
 set -x
 adb install -r composeApp/build/outputs/apk/debug/composeApp-debug.apk
 adb install -r composeApp/build/outputs/apk/androidTest/debug/composeApp-debug-androidTest.apk
+# The emulator is slow; its own "isn't responding" pop-ups would cover the app.
+adb shell settings put global hide_error_dialogs 1
+adb shell am broadcast -a android.intent.action.CLOSE_SYSTEM_DIALOGS
 adb logcat -c
 adb shell am instrument -w com.mjolnir.musicplayer.test/androidx.test.runner.AndroidJUnitRunner | tee test.log
 adb logcat -d > logcat.txt

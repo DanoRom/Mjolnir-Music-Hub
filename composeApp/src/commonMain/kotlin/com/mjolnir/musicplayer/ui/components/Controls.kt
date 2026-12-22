@@ -39,6 +39,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
@@ -161,8 +163,12 @@ fun TextInput(
     placeholder: String,
     modifier: Modifier = Modifier,
     icon: ImageVector? = null,
+    /** Ready to type as soon as it appears. */
+    focus: Boolean = false,
     onDone: () -> Unit = {},
 ) {
+    val focusRequester = remember { FocusRequester() }
+    if (focus) LaunchedEffect(Unit) { focusRequester.requestFocus() }
     val shape = RoundedCornerShape(14.dp)
     Row(
         modifier
@@ -181,7 +187,7 @@ fun TextInput(
         Box(Modifier.weight(1f)) {
             if (value.isEmpty()) Text(placeholder, color = MjolnirPalette.TextSecondary, fontSize = 15.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
             BasicTextField(
-                value, onChange, Modifier.fillMaxWidth(),
+                value, onChange, Modifier.fillMaxWidth().focusRequester(focusRequester),
                 singleLine = true,
                 textStyle = TextStyle(color = MjolnirPalette.TextPrimary, fontSize = 15.sp),
                 cursorBrush = SolidColor(MjolnirPalette.Highlight),

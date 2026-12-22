@@ -164,7 +164,7 @@ private fun Tile(label: String, detail: String, icon: ImageVector, modifier: Mod
     val text = if (strong) MjolnirPalette.JetBlack else MjolnirPalette.TextPrimary
     Row(
         modifier.clip(RoundedCornerShape(16.dp)).background(Brush.linearGradient(colors)).clickable(onClick = onClick)
-            .padding(14.dp).height(44.dp),
+            .padding(horizontal = 14.dp, vertical = 10.dp).height(52.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Icon(icon, null, Modifier.size(26.dp), if (strong) MjolnirPalette.JetBlack else MjolnirPalette.Highlight)
