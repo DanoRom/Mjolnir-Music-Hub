@@ -54,9 +54,14 @@ class PcmDecoder(file: File) {
     private fun fill(frames: Int): Int {
         val wanted = frames * frameBytes
         var got = 0
+        var empty = 0
         while (got < wanted) {
             val n = stream.read(input, got, wanted - got)
-            if (n <= 0) break
+            if (n < 0) break
+            // The Ogg decoder returns 0 while it is still reading headers. That
+            // is not the end, but a damaged file must not loop here forever.
+            if (n == 0 && ++empty > 10_000) break
+            if (n > 0) empty = 0
             got += n
         }
         val whole = got / frameBytes

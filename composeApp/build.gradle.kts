@@ -9,7 +9,6 @@ plugins {
     alias(libs.plugins.composeCompiler)
     alias(libs.plugins.kotlinSerialization)
     alias(libs.plugins.ksp)
-    alias(libs.plugins.room)
 }
 
 kotlin {
@@ -100,9 +99,7 @@ android {
     }
 }
 
-// Room schema export + KSP for both platforms' generated DAOs.
-room { schemaDirectory("$projectDir/schemas") }
-
+// Room's code generator, once per platform.
 dependencies {
     add("kspAndroid", libs.room.compiler)
     add("kspDesktop", libs.room.compiler)

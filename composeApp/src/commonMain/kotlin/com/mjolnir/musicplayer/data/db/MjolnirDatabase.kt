@@ -34,7 +34,7 @@ import com.mjolnir.musicplayer.data.db.entity.TrackFts
         EqPresetEntity::class,
     ],
     version = 1,
-    exportSchema = true,
+    exportSchema = false,
 )
 @ConstructedBy(MjolnirDatabaseConstructor::class)
 abstract class MjolnirDatabase : RoomDatabase() {

@@ -12,9 +12,6 @@ captures/
 .externalNativeBuild/
 .cxx/
 
-# Room exported schemas are checked in; keep them.
-!composeApp/schemas/
-
 # Keystore / secrets
 *.jks
 *.keystore
