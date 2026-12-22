@@ -1,0 +1,15 @@
+<!-- Thor's hammer, same shapes as MjolnirMark.kt, scaled into the icon safe zone. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <group android:scaleX="0.56" android:scaleY="0.56" android:pivotX="54" android:pivotY="56">
+        <path android:fillColor="#7B1E2B" android:pathData="M47,56h14v38h-14z" />
+        <path android:fillColor="#B8BCC6" android:pathData="M47,64l14,5v5l-14,-5zM47,76l14,5v5l-14,-5z" />
+        <path android:fillColor="#FF2800" android:pathData="M44,93h20v5l-4,5h-12l-4,-5z" />
+        <path android:fillColor="#FF2800" android:pathData="M18,10h72l12,12v24l-12,12h-72l-12,-12v-24z" />
+        <path android:fillColor="#7B1E2B" android:pathData="M6,22l12,-12v48l-12,-12zM102,22l-12,-12v48l12,-12z" />
+        <path android:fillColor="#0A0A0B" android:pathData="M57,14l-16,22h11l-3,18l18,-24h-12z" />
+    </group>
+</vector>

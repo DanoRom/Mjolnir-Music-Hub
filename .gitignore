@@ -1,0 +1,22 @@
+# Gradle / Kotlin
+.gradle/
+build/
+**/build/
+local.properties
+*.iml
+.kotlin/
+
+# IDE
+.idea/
+captures/
+.externalNativeBuild/
+.cxx/
+
+# Keystore / secrets
+*.jks
+*.keystore
+secrets.properties
+
+# Public throwaway key that signs test builds
+!composeApp/debug.p12
+build.log
