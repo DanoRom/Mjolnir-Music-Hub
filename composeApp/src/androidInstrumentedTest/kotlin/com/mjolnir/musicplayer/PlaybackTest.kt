@@ -15,6 +15,7 @@ import androidx.test.core.app.ActivityScenario
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import com.mjolnir.musicplayer.platform.audioPermission
+import com.mjolnir.musicplayer.player.RepeatMode
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -81,7 +82,8 @@ class PlaybackTest {
             scenario.moveToState(Lifecycle.State.RESUMED)
 
             waitForText("Hammer Song")
-            app.player.setRepeat(com.mjolnir.musicplayer.player.RepeatMode.ALL)
+            // The test songs last 4 seconds, so keep them going.
+            instrumentation.runOnMainSync { app.player.setRepeat(RepeatMode.ALL) }
             compose.onNodeWithText("Hammer Song").performClick()
             waitFor("playback") { app.player.state.value.isPlaying && app.player.positionMs.value > 500 }
             assertEquals("Hammer Song", app.player.state.value.current?.title)
