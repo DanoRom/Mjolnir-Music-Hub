@@ -34,6 +34,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -65,9 +66,13 @@ fun App(graph: AppGraph, access: LibraryAccess, modifier: Modifier = Modifier) {
             val state by graph.player.state.collectAsState()
             val navigator = graph.navigator
             val focus = LocalFocusManager.current
+            val keyboard = LocalSoftwareKeyboardController.current
             // Puts the keyboard away when the user moves on.
             LaunchedEffect(navigator.sheet, navigator.tab, navigator.page, navigator.playerOpen) {
-                if (navigator.sheet !is Sheet.EnterName) focus.clearFocus(force = true)
+                if (navigator.sheet !is Sheet.EnterName) {
+                    focus.clearFocus(force = true)
+                    keyboard?.hide()
+                }
             }
             if (maxWidth >= 860.dp) {
                 Row(Modifier.fillMaxSize().then(modifier)) {

@@ -3,6 +3,7 @@ package com.mjolnir.musicplayer
 import android.content.ContentValues
 import android.graphics.Bitmap
 import android.provider.MediaStore
+import android.view.WindowInsets
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
@@ -81,6 +82,7 @@ class PlaybackTest {
     @Test fun findsPlaysAndEqualizesMusic() {
         addSong("hammer.mp3", "audio/mpeg")
         addSong("thunder.flac", "audio/flac")
+        instrumentation.setInTouchMode(true) // as on a phone
         ActivityScenario.launch(MainActivity::class.java).use { scenario ->
             // First start: no access yet.
             waitForText("Allow access")
@@ -109,7 +111,9 @@ class PlaybackTest {
             compose.onNodeWithText("Create").performClick()
             waitFor("the new playlist") { runBlocking { app.graph.library.dao.playlists().any { it.name == "Thunder mix" && it.trackCount == 1 } } }
             waitFor("the keyboard to close") {
-                !app.getSystemService(android.view.inputmethod.InputMethodManager::class.java).isAcceptingText
+                var open = true
+                scenario.onActivity { open = it.window.decorView.rootWindowInsets.isVisible(WindowInsets.Type.ime()) }
+                !open
             }
             waitFor("a counted play") { runBlocking { app.graph.library.dao.playedCount() } > 0 }
 
