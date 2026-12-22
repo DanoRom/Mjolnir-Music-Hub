@@ -31,7 +31,8 @@ jobs:
           ./gradlew :composeApp:assembleDebug --console=plain 2>&1 | tee build.log
       - if: failure()
         name: Show errors
-        run: grep -aE '^e: |What went wrong' -A3 build.log | head -40 | sed 's/^/::error::/'
+        run: |
+          grep -aE '^e: |What went wrong' -A3 build.log | head -40 | sed 's/^/::error::/'
       - uses: actions/upload-artifact@v4
         with:
           name: mjolnir-debug-apk
@@ -116,7 +117,8 @@ jobs:
           ./gradlew :composeApp:packageMsi --console=plain 2>&1 | tee build.log
       - if: failure()
         shell: bash
-        run: grep -aE '^e: |What went wrong' -A3 build.log | head -40 | sed 's/^/::error::/'
+        run: |
+          grep -aE '^e: |What went wrong' -A3 build.log | head -40 | sed 's/^/::error::/'
       - uses: actions/upload-artifact@v4
         with:
           name: mjolnir-windows-installer
