@@ -45,6 +45,29 @@ class EqualizerTest {
         assertEquals(0.0, gainAt(eq, 4000.0), 0.2)
     }
 
+    @Test fun theCurveOnScreenMatchesTheSound() {
+        val gains = listOf(6f, 5f, 3f, 1f, -2f, -2f, 1f, 4f, 5f, 5f)
+        val eq = BiquadEqualizer()
+        gains.forEachIndexed { i, gain -> eq.setBandGainDb(i, gain) }
+        eq.setBassBoost(500)
+        eq.setPreampDb(-6f)
+        for (hz in listOf(40.0, 100.0, 700.0, 3000.0, 9000.0)) {
+            assertEquals(BiquadEqualizer.responseDb(hz, gains, 500, -6f), gainAt(eq, hz), 0.2, "$hz Hz")
+        }
+    }
+
+    @Test fun spectrumPeaksWhereTheToneIs() {
+        fun loudest(hz: Double): Int {
+            val eq = BiquadEqualizer()
+            gainAt(eq, hz, level = 0.5)
+            val bars = eq.spectrum.bars(30)
+            return bars.indices.maxBy { bars[it] }
+        }
+        assertTrue(loudest(100.0) in 3..6, "${loudest(100.0)}")
+        assertTrue(loudest(1000.0) in 14..17, "${loudest(1000.0)}")
+        assertTrue(loudest(8000.0) in 25..28, "${loudest(8000.0)}")
+    }
+
     @Test fun flatOrDisabledIsBitExact() {
         val eq = BiquadEqualizer()
         eq.configure(44_100, 2)

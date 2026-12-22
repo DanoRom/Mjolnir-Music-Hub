@@ -3,6 +3,7 @@ package com.mjolnir.musicplayer.audio
 import kotlin.concurrent.Volatile
 import kotlin.math.abs
 import kotlin.math.exp
+import kotlin.math.pow
 
 /**
  * The equalizer every platform plays through: 10 peaking biquads plus a bass
@@ -16,12 +17,13 @@ import kotlin.math.exp
  * the wanted values and bump [revision]; filter coefficients are touched solely
  * by the audio thread, in [configure] and [beginBlock].
  */
-class BiquadEqualizer : AudioEqualizer {
+class BiquadEqualizer(val spectrum: SpectrumTap = SpectrumTap()) : AudioEqualizer {
 
     private val freqs = EqPresets.REFERENCE_BANDS_HZ
     private val gains = FloatArray(freqs.size)
     @Volatile private var bassStrength = 0
     @Volatile private var enabled = true
+    @Volatile private var preampDb = 0f
     @Volatile private var revision = 0
 
     // Audio-thread state.
@@ -32,6 +34,7 @@ class BiquadEqualizer : AudioEqualizer {
     private var activeStages = IntArray(0)
     private var active = false
     private var limiterGain = 1.0
+    private var preamp = 1.0
     private var limiterRelease = 0.0
 
     init { configure(sampleRate, channels) }
@@ -54,11 +57,17 @@ class BiquadEqualizer : AudioEqualizer {
         revision++
     }
 
+    override fun setPreampDb(gainDb: Float) {
+        preampDb = gainDb.coerceIn(-12f, 12f)
+        revision++
+    }
+
     /** Audio thread: a new stream (or a seek) starts; clears filter memory. */
     fun configure(sampleRate: Int, channels: Int) {
         this.sampleRate = sampleRate
         this.channels = channels
         filters = Array(freqs.size + 1) { Array(channels) { Biquad() } }
+        spectrum.configure(sampleRate)
         limiterGain = 1.0
         limiterRelease = 1.0 - exp(-1.0 / (sampleRate * RELEASE_SECONDS))
         appliedRevision = -1
@@ -83,7 +92,8 @@ class BiquadEqualizer : AudioEqualizer {
             stages += freqs.size
         }
         activeStages = stages.toIntArray()
-        active = enabled && stages.isNotEmpty()
+        preamp = 10.0.pow(preampDb / 20.0)
+        active = enabled && (stages.isNotEmpty() || preampDb != 0f)
         if (!active) limiterGain = 1.0
     }
 
@@ -92,10 +102,13 @@ class BiquadEqualizer : AudioEqualizer {
      * -1..1. With the EQ off or flat the samples are left bit-exact.
      */
     fun processFrame(frame: DoubleArray) {
-        if (!active) return
+        if (!active) {
+            spectrum.add(frame)
+            return
+        }
         var peak = 0.0
         for (ch in 0 until channels) {
-            var x = frame[ch]
+            var x = frame[ch] * preamp
             for (stage in activeStages) x = filters[stage][ch].process(x)
             frame[ch] = x
             peak = maxOf(peak, abs(x))
@@ -103,15 +116,34 @@ class BiquadEqualizer : AudioEqualizer {
         limiterGain += (1.0 - limiterGain) * limiterRelease
         if (peak * limiterGain > CEILING) limiterGain = CEILING / peak
         for (ch in 0 until channels) frame[ch] *= limiterGain
+        spectrum.add(frame)
     }
 
     override fun release() {}
 
-    private companion object {
-        const val Q = 1.1               // moderate band overlap, smooth response
-        const val BASS_FREQ = 120.0
-        const val MAX_BASS_DB = 12.0
-        const val CEILING = 0.999
-        const val RELEASE_SECONDS = 0.15
+    companion object {
+        /** Combined level change of the given settings at [freq], for drawing the curve. */
+        fun responseDb(freq: Double, gainsDb: List<Float>, bassBoost: Int, preampDb: Float): Double {
+            val filter = Biquad()
+            var total = preampDb.toDouble()
+            gainsDb.forEachIndexed { i, gain ->
+                if (gain != 0f) {
+                    filter.setPeaking(CURVE_RATE, EqPresets.REFERENCE_BANDS_HZ[i].toDouble(), gain.toDouble(), Q)
+                    total += filter.gainDbAt(freq, CURVE_RATE)
+                }
+            }
+            if (bassBoost > 0) {
+                filter.setLowShelf(CURVE_RATE, BASS_FREQ, bassBoost / 1000.0 * MAX_BASS_DB)
+                total += filter.gainDbAt(freq, CURVE_RATE)
+            }
+            return total
+        }
+
+        private const val CURVE_RATE = 48_000
+        private const val Q = 1.1               // moderate band overlap, smooth response
+        private const val BASS_FREQ = 120.0
+        private const val MAX_BASS_DB = 12.0
+        private const val CEILING = 0.999
+        private const val RELEASE_SECONDS = 0.15
     }
 }

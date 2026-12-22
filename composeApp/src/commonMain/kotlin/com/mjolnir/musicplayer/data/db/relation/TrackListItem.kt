@@ -11,6 +11,8 @@ data class TrackListItem(
     val artistName: String?,
     val albumTitle: String?,
     val albumArtUri: String?,
+    val albumId: Long? = null,
+    val artistId: Long? = null,
 )
 
 data class AlbumRow(
@@ -27,4 +29,14 @@ data class ArtistRow(val id: Long, val name: String, val trackCount: Int)
 data class GenreRow(val id: Long, val name: String, val trackCount: Int)
 
 /** What a re-scan needs to know about a track that is already indexed. */
-data class KnownTrack(val id: Long, val uri: String, val modified: Long)
+data class KnownTrack(
+    val id: Long,
+    val uri: String,
+    val modified: Long,
+    val added: Long,
+    val plays: Int,
+    val lastPlayed: Long,
+    val rating: Int,
+)
+
+data class PlaylistRow(val id: Long, val name: String, val trackCount: Int, val artUri: String?)

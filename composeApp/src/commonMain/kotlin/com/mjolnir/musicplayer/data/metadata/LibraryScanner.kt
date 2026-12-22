@@ -5,6 +5,7 @@ import com.mjolnir.musicplayer.data.db.entity.AlbumEntity
 import com.mjolnir.musicplayer.data.db.entity.ArtistEntity
 import com.mjolnir.musicplayer.data.db.entity.GenreEntity
 import com.mjolnir.musicplayer.data.db.entity.TrackEntity
+import com.mjolnir.musicplayer.data.db.relation.KnownTrack
 
 /**
  * Brings the database in line with a [MediaSource]: adds new files, re-reads
@@ -31,6 +32,7 @@ class LibraryScanner(private val db: MjolnirDatabase, private val source: MediaS
         val known = dao.knownTracks().associateByTo(HashMap()) { it.uri }
         val batch = ArrayList<TrackEntity>(BATCH)
         var saved = 0
+        val scanTime = nowMillis()
 
         suspend fun flush() {
             if (batch.isEmpty()) return
@@ -44,7 +46,7 @@ class LibraryScanner(private val db: MjolnirDatabase, private val source: MediaS
             val existing = known.remove(ref.contentUri)
             if (existing != null && existing.modified == ref.dateModified) continue
             val parsed = ref.parse() ?: continue
-            batch += toEntity(ref, parsed, existing?.id ?: 0L)
+            batch += toEntity(ref, parsed, existing, scanTime)
             if (batch.size >= BATCH) flush()
         }
         flush()
@@ -57,15 +59,19 @@ class LibraryScanner(private val db: MjolnirDatabase, private val source: MediaS
         return saved
     }
 
-    private suspend fun toEntity(ref: MediaFileRef, p: ParsedTrack, id: Long): TrackEntity {
+    private suspend fun toEntity(ref: MediaFileRef, p: ParsedTrack, old: KnownTrack?, now: Long): TrackEntity {
         val artist = p.artist ?: p.albumArtist ?: UNKNOWN_ARTIST
         val album = p.album ?: UNKNOWN_ALBUM
         val albumArtist = p.albumArtist ?: artist
         return TrackEntity(
-            id = id,
+            id = old?.id ?: 0L,
+            // What the user did with a track survives edits to its file.
+            play_count = old?.plays ?: 0,
+            last_played = old?.lastPlayed ?: 0L,
+            rating = old?.rating ?: 0,
             content_uri = ref.contentUri,
             file_size = ref.fileSize,
-            date_added = nowMillis(),
+            date_added = old?.added ?: now,
             date_modified = ref.dateModified,
             title = p.title,
             title_key = sortKey(p.title),

@@ -36,6 +36,7 @@ class MainActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        app.player.whenReady { if (app.graph.player.state.value.queue.isEmpty()) app.graph.player.restoreSession(app.graph.library) }
         val transparent = SystemBarStyle.dark(android.graphics.Color.TRANSPARENT)
         enableEdgeToEdge(transparent, transparent)
         setContent {

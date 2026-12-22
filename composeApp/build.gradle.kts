@@ -75,8 +75,8 @@ android {
         applicationId = "com.mjolnir.musicplayer"
         minSdk = libs.versions.android.minSdk.get().toInt()
         targetSdk = libs.versions.android.targetSdk.get().toInt()
-        versionCode = 2
-        versionName = "1.1.0"
+        versionCode = 3
+        versionName = "2.0.0"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 
@@ -116,7 +116,7 @@ compose.desktop {
             targetFormats(TargetFormat.Msi, TargetFormat.Exe, TargetFormat.Dmg, TargetFormat.Deb)
             modules("java.desktop", "java.logging", "java.naming", "jdk.unsupported")
             packageName = "Mjolnir"
-            packageVersion = "1.1.0"
+            packageVersion = "2.0.0"
             description = "Mjolnir - Audiophile Music Player"
             windows {
                 shortcut = true

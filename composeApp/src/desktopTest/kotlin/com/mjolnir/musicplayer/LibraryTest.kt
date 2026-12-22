@@ -10,7 +10,14 @@ import com.mjolnir.musicplayer.data.metadata.LibraryScanner
 import com.mjolnir.musicplayer.data.metadata.MediaFileRef
 import com.mjolnir.musicplayer.data.metadata.MediaSource
 import com.mjolnir.musicplayer.data.metadata.ParsedTrack
+import com.mjolnir.musicplayer.library.Library
+import com.mjolnir.musicplayer.library.Sort
+import com.mjolnir.musicplayer.library.TrackList
 import com.mjolnir.musicplayer.library.ftsQuery
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancel
 import kotlinx.coroutines.runBlocking
 import java.io.File
 import java.nio.file.Files
@@ -61,6 +68,43 @@ class LibraryTest {
         assertEquals(3, dao.trackCount(), "an unplugged drive must not empty the library")
     }
 
+    @Test fun keepsWhatTheUserDidWithTheirMusic() = withDatabase { db, dir ->
+        val music = File(dir, "music")
+        fixtures.copyRecursively(music)
+        val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
+        val library = Library(db, DesktopMediaSource { listOf(music) }, null, scope)
+        val scanner = LibraryScanner(db, DesktopMediaSource { listOf(music) })
+        scanner.scan()
+        val songs = library.page(TrackList.All(), 0, 10).associateBy { it.title }
+        val hammer = songs.getValue("Hammer Song").trackId
+        val rain = songs.getValue("Blue Rain").trackId
+
+        library.recordPlay(rain)
+        repeat(2) { library.recordPlay(hammer) }
+        db.libraryDao().setRating(hammer, 5)
+        val id = library.createPlaylist("Road trip", listOf(rain, hammer))
+        assertEquals(0, library.addToPlaylist(id, listOf(rain)), "no duplicates")
+
+        // Editing the file's tags must not cost the user anything.
+        File(music, "hammer.mp3").setLastModified(1_000_000_000_000)
+        assertEquals(1, scanner.scan())
+
+        suspend fun titles(list: TrackList) = library.page(list, 0, 10).map { it.title }
+        assertEquals(listOf("Hammer Song", "Blue Rain"), titles(TrackList.MostPlayed))
+        assertEquals("Hammer Song", titles(TrackList.RecentlyPlayed).first())
+        assertEquals(listOf("Hammer Song"), titles(TrackList.Favorites))
+        assertEquals(listOf("Blue Rain", "Hammer Song"), titles(TrackList.Playlist(id)))
+        assertEquals(2, db.libraryDao().playlists().single().trackCount)
+        for (sort in Sort.entries) assertEquals(4, titles(TrackList.All(sort)).size, sort.name)
+        assertEquals(listOf(rain, hammer), library.tracks(listOf(rain, 9999, hammer)).map { it.trackId })
+
+        library.removeFromPlaylist(id, rain)
+        assertEquals(1, library.count(TrackList.Playlist(id)))
+        library.deletePlaylist(id)
+        assertEquals(4, library.count(TrackList.All()))
+        scope.cancel()
+    }
+
     @Test fun staysFastWith100kTracks() = withDatabase { db, _ ->
         val source = object : MediaSource {
             override fun isAvailable() = true
@@ -77,6 +121,10 @@ class LibraryTest {
         times["re-scan"] = measureTimeMillis { assertEquals(0, scanner.scan()) }
         times["first page"] = measureTimeMillis { assertEquals(100, dao.tracks(100, 0).size) }
         times["last page"] = measureTimeMillis { assertEquals(100, dao.tracks(100, 99_900).size) }
+        for (sort in Sort.entries) times["page sorted by ${sort.name}"] = measureTimeMillis {
+            val library = Library(db, source, null, CoroutineScope(Dispatchers.Default))
+            assertEquals(100, library.page(TrackList.All(sort), 50_000, 100).size)
+        }
         times["search"] = measureTimeMillis { assertEquals(10, dao.search(ftsQuery("album 1234")!!, 100, 0).count { it.albumTitle == "Album 1234" }) }
         times["albums"] = measureTimeMillis { assertEquals(10_000, dao.albums().size) }
         println("TIMING 100k tracks: " + times.entries.joinToString { "${it.key} ${it.value} ms" })

@@ -4,18 +4,23 @@ import android.content.ContentValues
 import android.graphics.Bitmap
 import android.provider.MediaStore
 import androidx.compose.ui.test.hasContentDescription
+import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createEmptyComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onFirst
+import androidx.compose.ui.test.onLast
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performTextInput
 import androidx.lifecycle.Lifecycle
 import androidx.test.core.app.ActivityScenario
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import com.mjolnir.musicplayer.platform.audioPermission
 import com.mjolnir.musicplayer.player.RepeatMode
+import com.mjolnir.musicplayer.player.SavedQueue
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -32,6 +37,8 @@ class PlaybackTest {
 
     private val instrumentation = InstrumentationRegistry.getInstrumentation()
     private val app = instrumentation.targetContext.applicationContext as MjolnirApp
+
+    private val player get() = app.graph.player
 
     private fun addSong(name: String, mime: String) {
         val resolver = app.contentResolver
@@ -62,7 +69,7 @@ class PlaybackTest {
     private fun waitFor(what: String, test: () -> Boolean) {
         val end = System.currentTimeMillis() + 20_000
         while (!test()) {
-            assertTrue("Timed out: $what; ${app.player.state.value}; ${app.graph.library.scan.value}", System.currentTimeMillis() < end)
+            assertTrue("Timed out: $what; ${player.state.value}; ${app.graph.library.scan.value}", System.currentTimeMillis() < end)
             Thread.sleep(100)
         }
     }
@@ -82,38 +89,62 @@ class PlaybackTest {
             scenario.moveToState(Lifecycle.State.CREATED)
             scenario.moveToState(Lifecycle.State.RESUMED)
 
+            waitForText("Recently added")
+            compose.onNodeWithText("Songs").performClick()
+            waitForText("Search songs, artists, albums")
             waitForText("Hammer Song")
             // The test songs last 4 seconds, so keep them going.
-            instrumentation.runOnMainSync { app.player.setRepeat(RepeatMode.ALL) }
-            compose.onNodeWithText("Hammer Song").performClick()
-            waitFor("playback") { app.player.state.value.isPlaying && app.player.positionMs.value > 500 }
-            assertEquals("Hammer Song", app.player.state.value.current?.title)
+            instrumentation.runOnMainSync { player.setRepeat(RepeatMode.ALL) }
+            compose.onAllNodesWithText("Hammer Song").onFirst().performClick()
+            waitFor("playback") { player.state.value.isPlaying && player.positionMs.value > 500 }
             assertTrue("audio goes through the equalizer", app.eqProcessor.framesProcessed > 0)
             screenshot("2-songs")
 
-            compose.onNodeWithText("Albums").performClick()
-            waitForText("Forged")
+            compose.onNodeWithContentDescription("More options for Ándale Thunder").performClick()
+            waitForText("Add to playlist")
+            screenshot("3-menu")
+            compose.onNodeWithText("Add to playlist").performClick()
+            compose.onNodeWithText("New playlist").performClick()
+            compose.onNode(hasSetTextAction()).performTextInput("Thunder mix")
+            compose.onNodeWithText("Create").performClick()
+            waitFor("the new playlist") { runBlocking { app.graph.library.dao.playlists().any { it.name == "Thunder mix" && it.trackCount == 1 } } }
+            waitFor("a counted play") { runBlocking { app.graph.library.dao.playedCount() } > 0 }
+
+            compose.onNodeWithText("Home").performClick()
+            waitForText("Recently played")
             waitFor("the cover inside thunder.flac") {
                 runBlocking {
                     app.graph.library.dao.albums().single().artUri?.let { app.graph.art.load(it, 400) } != null
                 }
             }
-            screenshot("3-albums")
+            screenshot("4-home")
 
-            compose.onNodeWithText("EQ").performClick()
-            waitForText("BASS BOOST")
+            compose.onNodeWithText("Equalizer").performClick()
+            waitForText("Bass boost")
             compose.onNodeWithText("Hard Rock").performClick()
             compose.waitForIdle()
             assertEquals("Hard Rock", app.graph.eq.state.value.selectedPreset)
             assertEquals(6f, app.graph.eq.state.value.bands.first().gainDb)
-            screenshot("4-equalizer")
+            screenshot("5-equalizer")
 
-            compose.onAllNodesWithText("The Smiths of Asgard").onFirst().performClick()
-            waitForText("Queue")
-            screenshot("5-now-playing")
-            val before = app.player.state.value.index
-            compose.onNode(hasContentDescription("Next")).performClick()
-            waitFor("next track") { app.player.state.value.index != before && app.player.state.value.isPlaying }
+            compose.onNodeWithContentDescription("Settings").performClick()
+            waitForText("Privacy")
+            screenshot("6-settings")
+            instrumentation.runOnMainSync { app.graph.navigator.back() }
+
+            instrumentation.runOnMainSync { app.graph.navigator.playerOpen = true }
+            waitForText("Now playing")
+            compose.onNodeWithContentDescription("Add to favorites").performClick()
+            waitFor("the favorite") { app.graph.library.favorites.value.size == 1 }
+            screenshot("7-now-playing")
+            val before = player.state.value.index
+            compose.onAllNodes(hasContentDescription("Next")).onLast().performClick()
+            waitFor("next track") { player.state.value.index != before && player.state.value.isPlaying }
+
+            val current = player.state.value.current?.trackId
+            instrumentation.runOnMainSync { player.toggleShuffle() }
+            waitFor("shuffle without a break") { player.state.value.index == 0 && player.state.value.current?.trackId == current && player.state.value.isPlaying }
+            waitFor("the queue to be remembered") { SavedQueue.read(app.settings)?.ids?.toSet() == player.state.value.queue.map { it.trackId }.toSet() }
 
             // Music keeps playing once the app is no longer visible.
             scenario.moveToState(Lifecycle.State.CREATED)

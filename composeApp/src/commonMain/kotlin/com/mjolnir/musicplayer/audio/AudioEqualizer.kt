@@ -22,6 +22,9 @@ interface AudioEqualizer {
     /** Set one band's gain in dB. */
     fun setBandGainDb(band: Int, gainDb: Float)
 
+    /** Overall level before the bands, -12..12 dB. */
+    fun setPreampDb(gainDb: Float)
+
     /** Bass-boost strength, 0..1000. */
     fun setBassBoost(strength: Int)
 

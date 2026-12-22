@@ -53,6 +53,9 @@ class AndroidPlayer(private val context: Context) : PlayerEngine {
         }, Executor { main.post(it) })
     }
 
+    /** Runs [action] once the service is connected and [state] is up to date. */
+    fun whenReady(action: () -> Unit) = send { action() }
+
     /** Lets go of the service; it keeps playing on its own if music is on. */
     fun disconnect() {
         main.removeCallbacks(ticker)
@@ -74,11 +77,28 @@ class AndroidPlayer(private val context: Context) : PlayerEngine {
         }
     }
 
-    override fun play(queue: List<TrackListItem>, index: Int) = send {
-        it.setMediaItems(queue.map(TrackListItem::toMediaItem), index, 0L)
+    override fun load(queue: List<TrackListItem>, index: Int, positionMs: Long, play: Boolean) = send {
+        it.setMediaItems(queue.map(TrackListItem::toMediaItem), index, positionMs)
         it.prepare()
-        it.play()
+        it.playWhenReady = play
     }
+
+    override fun rearrange(queue: List<TrackListItem>, index: Int) = send {
+        // Replaces everything except the current item, so playback is not interrupted.
+        val items = queue.map(TrackListItem::toMediaItem)
+        val current = it.currentMediaItemIndex
+        it.removeMediaItems(current + 1, it.mediaItemCount)
+        it.removeMediaItems(0, current)
+        it.addMediaItems(items.drop(index + 1))
+        it.addMediaItems(0, items.take(index))
+    }
+
+    override fun insert(at: Int, tracks: List<TrackListItem>) = send {
+        it.addMediaItems(at.coerceAtMost(it.mediaItemCount), tracks.map(TrackListItem::toMediaItem))
+    }
+
+    override fun remove(at: Int) = send { it.removeMediaItem(at) }
+    override fun pause() = send { it.pause() }
 
     override fun playAt(index: Int) = send {
         it.seekToDefaultPosition(index)
@@ -98,7 +118,6 @@ class AndroidPlayer(private val context: Context) : PlayerEngine {
 
     override fun next() = send { it.seekToNextMediaItem() }
     override fun previous() = send { it.seekToPrevious() }
-    override fun setShuffle(on: Boolean) = send { it.shuffleModeEnabled = on }
 
     override fun seekTo(positionMs: Long) {
         _position.value = positionMs
@@ -138,7 +157,6 @@ class AndroidPlayer(private val context: Context) : PlayerEngine {
             isPlaying = player.isPlaying,
             durationMs = player.duration.takeIf { it != C.TIME_UNSET }
                 ?: queue.getOrNull(player.currentMediaItemIndex)?.durationMs ?: 0,
-            shuffle = player.shuffleModeEnabled,
             repeat = when (player.repeatMode) {
                 Player.REPEAT_MODE_ALL -> RepeatMode.ALL
                 Player.REPEAT_MODE_ONE -> RepeatMode.ONE
@@ -162,6 +180,8 @@ private fun TrackListItem.toMediaItem(): MediaItem = MediaItem.Builder()
             .setExtras(
                 Bundle().apply {
                     putLong("duration", durationMs)
+                    albumId?.let { putLong("albumId", it) }
+                    artistId?.let { putLong("artistId", it) }
                     putBoolean("lossless", isLossless)
                     putString("codec", codec)
                 }
@@ -180,4 +200,6 @@ private fun MediaItem.toTrack() = TrackListItem(
     artistName = mediaMetadata.artist?.toString(),
     albumTitle = mediaMetadata.albumTitle?.toString(),
     albumArtUri = mediaMetadata.artworkUri?.toString(),
+    albumId = mediaMetadata.extras?.takeIf { it.containsKey("albumId") }?.getLong("albumId"),
+    artistId = mediaMetadata.extras?.takeIf { it.containsKey("artistId") }?.getLong("artistId"),
 )

@@ -25,13 +25,15 @@ class MjolnirApp : Application() {
     private val equalizer = BiquadEqualizer()
     val eqProcessor = EqAudioProcessor(equalizer)
     val player by lazy { AndroidPlayer(this) }
+    val settings by lazy { AndroidSettings(this) }
+    val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
 
     lateinit var graph: AppGraph
         private set
 
     override fun onCreate() {
         super.onCreate()
-        val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
+        val preferences = Preferences(settings)
         val db = buildMjolnirDatabase(getDatabaseBuilder(this))
         val art = AndroidArt(this)
         graph = AppGraph(
@@ -39,14 +41,17 @@ class MjolnirApp : Application() {
                 db, AndroidMediaSource(this),
                 ArtWorker(db.libraryDao(), art, MusicBrainzClient(HttpClient(OkHttp))),
                 scope,
+                fetchCovers = { preferences.onlineCovers },
             ),
-            player = player,
+            engine = player,
+            db = db,
             art = ArtLoader(art::decode),
             // Created here, not with the screen, so saved EQ settings also
             // apply when only the playback service is running.
             equalizer = equalizer,
-            settings = AndroidSettings(this),
-            mainScope = scope,
+            settings = settings,
+            preferences = preferences,
+            scope = scope,
         )
     }
 }

@@ -24,7 +24,8 @@ class ArtWorker(
     private val storage: ArtStorage,
     private val client: MusicBrainzClient,
 ) {
-    suspend fun run(onChanged: () -> Unit) {
+    /** With [online] off, only covers that came with the files are used. */
+    suspend fun run(online: Boolean = true, onChanged: () -> Unit) {
         var afterId = 0L
         var failures = 0
         while (true) {
@@ -36,6 +37,7 @@ class ArtWorker(
                 dao.setArt(album.id, local, ArtState.EMBEDDED)
                 continue
             }
+            if (!online) continue // stays "missing", in case it is allowed later
             val artist = dao.artistName(album.artist_id)
             if (artist == null || artist == LibraryScanner.UNKNOWN_ARTIST ||
                 album.title == LibraryScanner.UNKNOWN_ALBUM

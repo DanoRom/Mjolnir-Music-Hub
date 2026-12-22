@@ -73,7 +73,7 @@ class DesktopPlayerTest {
         val output = FakeOutput()
         val player = DesktopPlayer(BiquadEqualizer(), output)
         val queue = listOf(track("hammer.mp3", 1), track("missing.mp3", 2), track("thunder.flac", 3))
-        player.play(queue, 0)
+        player.load(queue, 0)
         player.await("start") { it.isPlaying && output.bytes > 0 }
 
         player.togglePlayPause()
@@ -97,6 +97,22 @@ class DesktopPlayerTest {
         player.next()
         player.await("wrap around") { it.index == 0 && it.isPlaying }
         assertNotNull(player.state.value.current)
+
+        // Editing the queue leaves the current track alone.
+        player.insert(1, listOf(track("rain.ogg", 4)))
+        player.await("insert") { s -> s.queue.map { it.trackId } == listOf(1L, 4L, 2L, 3L) && s.index == 0 && s.isPlaying }
+        player.rearrange(listOf(queue[2], queue[0]), 1)
+        player.await("rearrange") { it.queue.size == 2 && it.index == 1 && it.current?.trackId == 1L && it.isPlaying }
+        player.remove(0)
+        player.await("remove") { it.queue.size == 1 && it.index == 0 && it.isPlaying }
+
+        // A restored session waits at its position until play is pressed.
+        player.load(queue, 2, positionMs = 2000, play = false)
+        player.await("restore") { it.index == 2 && !it.isPlaying }
         player.togglePlayPause()
+        player.await("resume") { it.isPlaying }
+        Thread.sleep(100)
+        assertTrue(player.positionMs.value >= 1900, "resumes at ${player.positionMs.value}")
+        player.pause()
     }
 }

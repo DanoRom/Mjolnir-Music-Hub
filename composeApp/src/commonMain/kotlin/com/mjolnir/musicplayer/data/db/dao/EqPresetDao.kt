@@ -17,4 +17,7 @@ interface EqPresetDao {
 
     @Query("SELECT COUNT(*) FROM eq_presets WHERE is_builtin = 1")
     suspend fun builtinCount(): Int
+
+    @Query("DELETE FROM eq_presets WHERE name = :name AND is_builtin = 0")
+    suspend fun delete(name: String)
 }

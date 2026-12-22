@@ -55,6 +55,7 @@ jobs:
       - if: always()
         name: Show results
         run: |
+          grep -hoaE 'SHOT [^ ]+ [A-Za-z0-9+/=]+' composeApp/build/test-results/desktopTest/*.xml || true
           grep -rhoaE 'TIMING .*' composeApp/build/test-results | head -3 | sed 's/^/::notice::/' || true
           grep -hoE '<testsuite [^>]*' composeApp/build/test-results/desktopTest/*.xml | sed 's/^<testsuite/::notice::/' || true
           grep -aE '^e: |What went wrong' -A3 build.log | head -40 | sed 's/^/::error::/' || true

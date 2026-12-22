@@ -60,18 +60,55 @@ class DesktopPlayer(
 
     // Everything below belongs to the player thread.
     private var decoder: PcmDecoder? = null
-    private var order: List<Int> = emptyList() // queue indices in play order
     private var failures = 0
 
     init {
         Thread(::loop, "player").apply { isDaemon = true; priority = Thread.MAX_PRIORITY }.start()
     }
 
-    override fun play(queue: List<TrackListItem>, index: Int) = send {
-        _state.update { it.copy(queue = queue, index = index) }
-        reorder()
+    override fun load(queue: List<TrackListItem>, index: Int, positionMs: Long, play: Boolean) = send {
         failures = 0
-        start(index)
+        _state.update { it.copy(queue = queue, index = index) }
+        if (play) {
+            start(index)
+        } else {
+            closeDecoder()
+            _state.update { it.copy(isPlaying = false, durationMs = queue[index].durationMs, error = null) }
+        }
+        if (positionMs > 0) seek(positionMs)
+    }
+
+    override fun rearrange(queue: List<TrackListItem>, index: Int) = send {
+        _state.update { it.copy(queue = queue, index = index) }
+    }
+
+    override fun insert(at: Int, tracks: List<TrackListItem>) = send {
+        _state.update {
+            val to = at.coerceIn(0, it.queue.size)
+            it.copy(
+                queue = it.queue.toMutableList().apply { addAll(to, tracks) },
+                index = if (to <= it.index) it.index + tracks.size else it.index,
+            )
+        }
+    }
+
+    override fun remove(at: Int) = send {
+        val s = _state.value
+        if (at !in s.queue.indices) return@send
+        val queue = s.queue.toMutableList().apply { removeAt(at) }
+        when {
+            at < s.index -> _state.update { it.copy(queue = queue, index = s.index - 1) }
+            at > s.index -> _state.update { it.copy(queue = queue) }
+            queue.isEmpty() -> {
+                closeDecoder()
+                _state.update { PlayerState(repeat = it.repeat) }
+            }
+            else -> {
+                val index = at.coerceAtMost(queue.lastIndex)
+                _state.update { it.copy(queue = queue, index = index) }
+                if (s.isPlaying) start(index) else closeDecoder()
+            }
+        }
     }
 
     override fun playAt(index: Int) = send { failures = 0; start(index) }
@@ -80,7 +117,11 @@ class DesktopPlayer(
         val s = _state.value
         when {
             s.current == null -> Unit
-            decoder == null -> start(s.index)
+            decoder == null -> { // restored, finished or failed
+                val from = _position.value.takeIf { it < s.durationMs - 1000 } ?: 0
+                start(s.index)
+                if (from > 0) seek(from)
+            }
             else -> {
                 if (s.isPlaying) output.flush()
                 _state.update { it.copy(isPlaying = !s.isPlaying) }
@@ -88,10 +129,10 @@ class DesktopPlayer(
         }
     }
 
+    override fun pause() = send { if (_state.value.isPlaying) { output.flush(); _state.update { it.copy(isPlaying = false) } } }
     override fun next() = send { step(1, automatic = false) }
     override fun previous() = send { if (_position.value > 3000) seek(0) else step(-1, automatic = false) }
     override fun seekTo(positionMs: Long) = send { seek(positionMs) }
-    override fun setShuffle(on: Boolean) = send { _state.update { it.copy(shuffle = on) }; reorder() }
     override fun setRepeat(mode: RepeatMode) = send { _state.update { it.copy(repeat = mode) } }
 
     private fun send(command: () -> Unit) { commands.put(command) }
@@ -121,18 +162,16 @@ class DesktopPlayer(
         }
     }
 
-    private fun reorder() {
-        val s = _state.value
-        val all = s.queue.indices.toList()
-        order = if (s.shuffle) listOf(s.index) + (all - s.index).shuffled() else all
-    }
-
-    private fun start(index: Int) {
-        val track = _state.value.queue.getOrNull(index) ?: return
+    private fun closeDecoder() {
         decoder?.close()
         decoder = null
         output.flush()
         _position.value = 0
+    }
+
+    private fun start(index: Int) {
+        val track = _state.value.queue.getOrNull(index) ?: return
+        closeDecoder()
         _state.update { it.copy(index = index, durationMs = track.durationMs, error = null) }
         try {
             val opened = PcmDecoder(File(URI(track.contentUri)))
@@ -157,9 +196,9 @@ class DesktopPlayer(
     private fun step(delta: Int, automatic: Boolean): Boolean {
         val s = _state.value
         if (automatic && s.repeat == RepeatMode.ONE) { start(s.index); return true }
-        var at = order.indexOf(s.index) + delta
-        if (at !in order.indices) {
-            if (s.repeat != RepeatMode.ALL || order.isEmpty()) {
+        var at = s.index + delta
+        if (at !in s.queue.indices) {
+            if (s.repeat != RepeatMode.ALL || s.queue.isEmpty()) {
                 if (automatic) { // end of the queue
                     output.drain()
                     decoder?.close()
@@ -168,18 +207,21 @@ class DesktopPlayer(
                 }
                 return false
             }
-            at = at.mod(order.size)
+            at = at.mod(s.queue.size)
         }
         // Without this, buffered audio of a finished track would be cut off.
         if (automatic) output.drain()
-        start(order[at])
+        start(at)
         return true
     }
 
     private fun seek(positionMs: Long) {
         val s = _state.value
         val track = s.current ?: return
-        if (decoder == null) return
+        if (decoder == null) { // not started yet; playing will begin here
+            _position.value = positionMs
+            return
+        }
         try {
             decoder?.close()
             val opened = PcmDecoder(File(URI(track.contentUri)))

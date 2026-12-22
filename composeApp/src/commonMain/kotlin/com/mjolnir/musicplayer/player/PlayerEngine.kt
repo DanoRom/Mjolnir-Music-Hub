@@ -6,11 +6,11 @@ import kotlinx.coroutines.flow.StateFlow
 enum class RepeatMode { OFF, ALL, ONE }
 
 data class PlayerState(
+    /** In the order it will play. */
     val queue: List<TrackListItem> = emptyList(),
     val index: Int = -1,
     val isPlaying: Boolean = false,
     val durationMs: Long = 0,
-    val shuffle: Boolean = false,
     val repeat: RepeatMode = RepeatMode.OFF,
     val error: String? = null,
 ) {
@@ -23,12 +23,20 @@ interface PlayerEngine {
     /** Separate from [state] because it changes several times a second. */
     val positionMs: StateFlow<Long>
 
-    fun play(queue: List<TrackListItem>, index: Int)
+    /** Loads [queue] at [index] and [positionMs]; starts it if [play] is set. */
+    fun load(queue: List<TrackListItem>, index: Int, positionMs: Long = 0, play: Boolean = true)
+    /**
+     * Changes the queue around the current track, which keeps playing.
+     * [index] is where that same track sits in the new [queue].
+     */
+    fun rearrange(queue: List<TrackListItem>, index: Int)
+    fun insert(at: Int, tracks: List<TrackListItem>)
+    fun remove(at: Int)
     fun playAt(index: Int)
     fun togglePlayPause()
+    fun pause()
     fun next()
     fun previous()
     fun seekTo(positionMs: Long)
-    fun setShuffle(on: Boolean)
     fun setRepeat(mode: RepeatMode)
 }

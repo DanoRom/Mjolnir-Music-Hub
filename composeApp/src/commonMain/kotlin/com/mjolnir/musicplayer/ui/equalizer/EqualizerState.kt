@@ -1,18 +1,17 @@
 package com.mjolnir.musicplayer.ui.equalizer
 
-/** Immutable snapshot the Equalizer UI renders from. */
+/** Everything the equalizer screen shows. */
 data class EqualizerUiState(
     val enabled: Boolean = true,
     val bands: List<Band> = emptyList(),
     val minDb: Float = -15f,
     val maxDb: Float = 15f,
-    val bassBoost: Int = 0,          // 0..1000
+    val preampDb: Float = 0f,
+    val bassBoost: Int = 0, // 0..1000
     val presetNames: List<String> = emptyList(),
+    /** Presets the user saved. */
+    val customNames: List<String> = emptyList(),
     val selectedPreset: String? = null,
 ) {
-    data class Band(
-        val index: Int,
-        val label: String,           // e.g. "125", "1k", "16k"
-        val gainDb: Float,
-    )
+    data class Band(val index: Int, val label: String, val gainDb: Float)
 }

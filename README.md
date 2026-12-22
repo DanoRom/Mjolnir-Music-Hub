@@ -5,18 +5,24 @@ codebase. Jet black, midnight blue, Ferrari red and burgundy, with Thor's hammer
 
 ## What it does
 
-- **Library**: songs, albums, artists and genres, with instant search. Tags are
-  sorted into fixed genres (Rock, Hard Rock, Metal, Blues, Jazz, ...).
-- **Playback**: queue, seek, shuffle, repeat. On Android it continues in the
-  background, with notification, lock-screen and headset controls.
-- **Equalizer**: 10 bands of ±15 dB, bass boost and 11 presets, with a limiter
-  against clipping. It is the same software equalizer on every device.
+- **Library**: songs, albums, artists, genres and playlists, with instant
+  search, five sort orders, favorites, and a Home screen with what you played
+  recently and most.
+- **Playback**: play next, queue editing, shuffle, repeat and a sleep timer. It
+  continues where you left off, and on Android in the background with
+  notification, lock-screen and headset controls.
+- **Equalizer**: 10 bands of +-15 dB, preamp and bass boost with the resulting
+  curve, 11 presets plus your own, and a limiter against clipping. It is the
+  same software equalizer on every device.
+- **Your way**: highlight color, cover size, compact lists, live spectrum, and
+  which tabs are shown in what order. Wide windows get a side bar and a
+  permanent player.
 - **Cover art**: from the files, otherwise looked up on MusicBrainz and the
-  Cover Art Archive. For that lookup, artist and album names are sent to
-  MusicBrainz.
+  Cover Art Archive. That sends artist and album names to MusicBrainz and can be
+  turned off in Settings.
 
-Not there yet: playlists, custom equalizer presets, a customizable interface,
-and M4A/AAC playback on Windows (Android plays them).
+On the desktop, Space plays or pauses, Ctrl with an arrow key skips, and Escape
+goes back. Not there yet: M4A/AAC playback on Windows (Android plays them).
 
 ## Install
 

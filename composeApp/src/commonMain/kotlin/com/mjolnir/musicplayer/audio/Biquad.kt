@@ -2,6 +2,7 @@ package com.mjolnir.musicplayer.audio
 
 import kotlin.math.PI
 import kotlin.math.cos
+import kotlin.math.log10
 import kotlin.math.pow
 import kotlin.math.sin
 import kotlin.math.sqrt
@@ -60,6 +61,17 @@ class Biquad {
         z1 = b1 * x - a1 * y + z2
         z2 = b2 * x - a2 * y
         return y
+    }
+
+    /** Level change this filter causes at [freq], in dB. */
+    fun gainDbAt(freq: Double, sampleRate: Int): Double {
+        val w = 2.0 * PI * freq / sampleRate
+        fun power(c0: Double, c1: Double, c2: Double): Double {
+            val re = c0 + c1 * cos(w) + c2 * cos(2 * w)
+            val im = c1 * sin(w) + c2 * sin(2 * w)
+            return re * re + im * im
+        }
+        return 10.0 * log10(power(b0, b1, b2) / power(1.0, a1, a2))
     }
 
     fun reset() { z1 = 0.0; z2 = 0.0 }

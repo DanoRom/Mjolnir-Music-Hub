@@ -44,7 +44,7 @@ fun VerticalFader(
     ) {
         Text(
             text = "${if (gainDb >= 0) "+" else ""}${gainDb.roundToInt()}",
-            color = if (gainDb == 0f) MjolnirPalette.TextSecondary else MjolnirPalette.FerrariRed,
+            color = if (gainDb == 0f) MjolnirPalette.TextSecondary else MjolnirPalette.Highlight,
             fontSize = 11.sp,
             fontWeight = FontWeight.SemiBold,
         )
@@ -70,7 +70,7 @@ fun VerticalFader(
             val railWidth = 6.dp.toPx()
 
             drawLine(
-                color = MjolnirPalette.BurgundyRed,
+                color = MjolnirPalette.HighlightDark,
                 start = Offset(centerX, 0f),
                 end = Offset(centerX, size.height),
                 strokeWidth = railWidth,
@@ -88,7 +88,7 @@ fun VerticalFader(
             val thumbY = yFromGain(gainDb, size.height, range)
             drawLine(
                 brush = Brush.verticalGradient(
-                    colors = listOf(MjolnirPalette.FerrariRed, MjolnirPalette.BurgundyRed),
+                    colors = listOf(MjolnirPalette.Highlight, MjolnirPalette.HighlightDark),
                 ),
                 start = Offset(centerX, zeroY),
                 end = Offset(centerX, thumbY),
@@ -96,7 +96,7 @@ fun VerticalFader(
                 cap = StrokeCap.Round,
             )
 
-            drawCircle(MjolnirPalette.FerrariRed, radius = 9.dp.toPx(), center = Offset(centerX, thumbY))
+            drawCircle(MjolnirPalette.Highlight, radius = 9.dp.toPx(), center = Offset(centerX, thumbY))
             drawCircle(
                 color = MjolnirPalette.TextPrimary,
                 radius = 9.dp.toPx(),
