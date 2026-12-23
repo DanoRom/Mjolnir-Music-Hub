@@ -1,7 +1,8 @@
 # Mjolnir Music Player
 
 A music player for your own files, on Android and Windows, from one Kotlin
-codebase. Jet black, midnight blue, Ferrari red and burgundy, with Thor's hammer.
+codebase, plus a web version in a single HTML file. Jet black, midnight blue,
+Ferrari red and burgundy, with Thor's hammer.
 
 ## What it does
 
@@ -31,6 +32,21 @@ download from its **Artifacts**:
 
 - `mjolnir-debug-apk`: unzip on the phone and open the `.apk`.
 - `mjolnir-windows-installer`: unzip on the PC and run the `.msi`.
+- `mjolnir-web`: unzip and open `mjolnir.html` in a browser. Nothing to install.
+
+### The web version
+
+[`web/mjolnir.html`](web/mjolnir.html) is the whole thing: open it and pick your
+music folder. The files are played straight from your device, and the page is not
+allowed to use the internet at all. It has the same equalizer, presets, genres
+and look, and also plays M4A wherever the browser does.
+
+- Chrome and Edge can remember the folder. Other browsers ask for it each time,
+  but keep favorites, playlists, presets and the queue.
+- It does not look up missing covers online, and it does not share its library
+  with the installed apps.
+- `node web/test.mjs` tests it (needs `npm install --no-save playwright-core` and
+  Chrome: `PLAYWRIGHT=playwright-core CHANNEL=chrome`).
 
 ## Build it yourself
 
