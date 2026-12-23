@@ -107,14 +107,18 @@ class PlaybackTest {
             screenshot("3-menu")
             compose.onNodeWithText("Add to playlist").performClick()
             compose.onNodeWithText("New playlist").performClick()
+            fun keyboardOpen(): Boolean {
+                var open = false
+                scenario.onActivity { open = it.window.decorView.rootWindowInsets.isVisible(WindowInsets.Type.ime()) }
+                return open
+            }
+            // Type only once the keyboard is up, as a person would; the emulator can be slow.
+            val giveUp = System.currentTimeMillis() + 15_000
+            while (!keyboardOpen() && System.currentTimeMillis() < giveUp) Thread.sleep(100)
             compose.onAllNodes(hasSetTextAction()).onLast().performTextInput("Thunder mix")
             compose.onNodeWithText("Create").performClick()
             waitFor("the new playlist") { runBlocking { app.graph.library.dao.playlists().any { it.name == "Thunder mix" && it.trackCount == 1 } } }
-            waitFor("the keyboard to close") {
-                var open = true
-                scenario.onActivity { open = it.window.decorView.rootWindowInsets.isVisible(WindowInsets.Type.ime()) }
-                !open
-            }
+            waitFor("the keyboard to close") { !keyboardOpen() }
             waitFor("a counted play") { runBlocking { app.graph.library.dao.playedCount() } > 0 }
 
             compose.onNodeWithText("Home").performClick()

@@ -80,6 +80,7 @@ class LibraryTest {
         val rain = songs.getValue("Blue Rain").trackId
 
         library.recordPlay(rain)
+        Thread.sleep(5) // two plays never end in the same millisecond
         repeat(2) { library.recordPlay(hammer) }
         db.libraryDao().setRating(hammer, 5)
         val id = library.createPlaylist("Road trip", listOf(rain, hammer))
