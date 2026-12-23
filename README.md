@@ -27,12 +27,11 @@ goes back. Not there yet: M4A/AAC playback on Windows (Android plays them).
 
 ## Install
 
-Every push is built by GitHub. Open the latest green run under **Actions** and
-download from its **Artifacts**:
+- **Android**: [Mjolnir.apk](https://github.com/DanoRom/Mjolnir-Music-Hub/releases/latest/download/Mjolnir.apk)
+- **Windows**: [Mjolnir.msi](https://github.com/DanoRom/Mjolnir-Music-Hub/releases/latest/download/Mjolnir.msi)
+- **Browser**: [Mjolnir.html](https://github.com/DanoRom/Mjolnir-Music-Hub/releases/latest/download/Mjolnir.html), nothing to install
 
-- `mjolnir-debug-apk`: unzip on the phone and open the `.apk`.
-- `mjolnir-windows-installer`: unzip on the PC and run the `.msi`.
-- `mjolnir-web`: unzip and open `mjolnir.html` in a browser. Nothing to install.
+Download and open. Android and Windows warn about apps from outside their stores.
 
 ### The web version
 
