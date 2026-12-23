@@ -1,8 +1,8 @@
 name: Build
 
 # Builds the apps on GitHub's machines, so no computer is needed to get them:
-# open a finished run and download "mjolnir-debug-apk" (phone) or
-# "mjolnir-windows-installer" (PC) from its Artifacts section.
+# they are on the Releases page. Every push is built and tested; main, and runs
+# started by hand, are also released once every test has passed.
 on:
   push:
     branches: [main, "claude/**"]
@@ -107,6 +107,22 @@ jobs:
             logcat.txt
             test.log
 
+  web:
+    name: Web version
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: Test in Chrome
+        run: |
+          npm install --no-save --no-package-lock playwright-core@1
+          PLAYWRIGHT=playwright-core CHANNEL=chrome node web/test.mjs web-screenshots
+      - uses: actions/upload-artifact@v4
+        with:
+          name: mjolnir-web
+          path: web/mjolnir.html
+          if-no-files-found: error
+
   windows:
     name: Windows installer
     runs-on: windows-latest
@@ -130,3 +146,31 @@ jobs:
           name: mjolnir-windows-installer
           path: composeApp/build/compose/binaries/main/msi/*.msi
           if-no-files-found: error
+
+  release:
+    name: Release
+    needs: [build, test, emulator, web, windows]
+    if: github.ref == 'refs/heads/main' || github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with: { path: built }
+      - name: Publish the downloads
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          version=$(sed -nE 's/.*versionName = "([^"]+)".*/\1/p' composeApp/build.gradle.kts)
+          test -n "$version"
+          mkdir out
+          cp built/mjolnir-debug-apk/*.apk out/Mjolnir.apk
+          cp built/mjolnir-windows-installer/*.msi out/Mjolnir.msi
+          cp built/mjolnir-web/mjolnir.html out/Mjolnir.html
+          if gh release view "v$version" >/dev/null 2>&1; then
+            gh release upload "v$version" out/* --clobber
+          else
+            gh release create "v$version" out/* --target "$GITHUB_SHA" --title "Mjolnir $version" --notes-file .github/release-notes.md
+          fi
